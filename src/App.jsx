@@ -444,7 +444,7 @@ function ageFloorIdx(age) {
 // Ràtio màxim per nivell (de la taula oficial) per a estimar grups
 const LEVEL_CAP = {
   "Nadons Pares": 16, "Nadons Alt": 4, "Infants Baix": 7, "Infants Mig-Alt": 8,
-  "Xiquets Iniciació-Mitjà": 10, "Xiquets Mitjà-Perfeccionament": 16,
+  "Xiquets Iniciació-Mitjà": 12, "Xiquets Mitjà-Perfeccionament": 16,
 };
 // Recomanació final: combina nota + edat + ajust manual. agePromoted = passa per edat tot i no assolir-ho per nota.
 function finalRecommendation(level, scores, age, override) {
@@ -542,6 +542,22 @@ function ageLabel(birth) {
   const a = ageYM(birth); if (!a) return "";
   const yy = a.y === 1 ? "1 any" : `${a.y} anys`;
   return a.m ? `${yy} i ${a.m} ${a.m === 1 ? "mes" : "mesos"}` : yy;
+}
+// Edats de cada nivell (full de nivells de la piscina), comptades a l'1 d'octubre
+const LEVEL_AGE = {
+  "Nadons Pares": { min: 0, max: 1, txt: "de 3 mesos a 2 anys" },
+  "Nadons Alt": { min: 2, max: 2, txt: "de 2 anys" },
+  "Infants Baix": { min: 3, max: 5, txt: "de 3 a 5 anys" },
+  "Infants Mig-Alt": { min: 3, max: 5, txt: "de 3 a 5 anys" },
+  "Xiquets Iniciació-Mitjà": { min: 6, max: 14, txt: "de 6 a 14 anys (Iniciació, de 6 a 9)" },
+  "Xiquets Mitjà-Perfeccionament": { min: 6, max: 14, txt: "de 6 a 14 anys" },
+};
+/** Avís si l'edat a l'1 d'octubre no correspon al nivell del grup (null si està bé o no hi ha data) */
+function ageWarning(naixement, nivell) {
+  const a = ageYM(naixement); const r = LEVEL_AGE[nivell];
+  if (!a || !r) return null;
+  if (a.y < r.min || a.y > r.max) return `Tindrà ${ageLabel(naixement)} a l'1 d'octubre: ${nivell} és ${r.txt}.`;
+  return null;
 }
 const studentAgeLabel = (s) => (s && s.naixement ? ageLabel(s.naixement) : `${studentAge(s)} anys`);
 function studentAge(s) { const a = ageAtSeason(s && s.naixement); return a != null ? a : (+(s && s.edat) || 0); }
@@ -2586,6 +2602,7 @@ function StudentForm({ initial, students, onSave, onCancel, title, saveLabel }) 
       <label style={{ display: "block", fontSize: ".74rem", color: "var(--muted)", marginTop: 8 }}>Observacions (internes)<input className="sn-input" value={f.observacions} onChange={(e) => set("observacions", e.target.value)} placeholder="Opcional" /></label>
       {g && <div className="flex items-center gap-2 flex-wrap" style={{ fontSize: ".76rem", color: "var(--muted)", marginTop: 8 }}>Places ocupades: <CapBadges students={students.filter((s) => s.id !== initial?.id)} g={g} /></div>}
       {age != null && <div style={{ fontSize: ".76rem", color: "var(--muted)", marginTop: 4 }}>Edat a l'1 d'octubre (inici dels cursos): <b style={{ color: "var(--deep)" }}>{ageLabel(f.naixement)}</b></div>}
+      {g && ageWarning(f.naixement, g.nivell) && <div style={{ color: "#8a5a10", background: "#E2A23A1c", borderRadius: 8, padding: "6px 9px", fontSize: ".8rem", marginTop: 6 }}><AlertTriangle size={13} style={{ display: "inline", marginRight: 4 }} />{ageWarning(f.naixement, g.nivell)} Es pot inscriure igualment si és una excepció.</div>}
       {dup && <div style={{ color: "var(--coral)", fontSize: ".8rem", marginTop: 8 }}>Ja hi ha un alumne amb el codi {f.codi}: {dup.nom} ({groupById(dup.grupId)?.codi || "sense grup"}). No es pot crear una segona fitxa.</div>}
       {!dup && sameName && <div style={{ color: "#8a5a10", fontSize: ".8rem", marginTop: 8 }}>Compte: ja hi ha un alumne amb aquest nom ({groupById(sameName.grupId)?.codi || "sense grup"}). Comprova que no siga el mateix.</div>}
       {!emailOk && <div style={{ color: "var(--coral)", fontSize: ".8rem", marginTop: 8 }}>El correu no té un format vàlid.</div>}
@@ -2763,6 +2780,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
                       <GroupPicker value={moveFor.grupId} onChange={(v) => setMoveFor((p) => ({ ...p, grupId: v, dies: null }))} students={students} exclude={g.id} />
                       {groupById(moveFor.grupId) && <div style={{ marginTop: 6 }}><DiesSelect g={groupById(moveFor.grupId)} value={moveFor.dies} onChange={(v) => setMoveFor((p) => ({ ...p, dies: v }))} /></div>}
                       {groupById(moveFor.grupId) && <div className="flex items-center gap-2 flex-wrap" style={{ fontSize: ".76rem", color: "var(--muted)", marginTop: 6 }}>Amb ell: <CapBadges students={students} g={groupById(moveFor.grupId)} extraDies={moveFor.dies || "tots"} /></div>}
+                      {groupById(moveFor.grupId) && ageWarning(s.naixement, groupById(moveFor.grupId).nivell) && <div style={{ color: "#8a5a10", fontSize: ".78rem", marginTop: 6 }}><AlertTriangle size={12} style={{ display: "inline", marginRight: 4 }} />{ageWarning(s.naixement, groupById(moveFor.grupId).nivell)}</div>}
                       <div style={{ fontSize: ".74rem", color: "var(--muted)", marginTop: 6 }}>Les notes que ja tinga es queden a la seua fitxa.</div>
                       <div className="flex gap-2" style={{ marginTop: 8 }}>
                         <button className="sn-btn sn-btn-primary" style={{ padding: ".45rem .8rem", fontSize: ".8rem" }} disabled={!moveFor.grupId} onClick={doMove}>Canviar</button>
