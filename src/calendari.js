@@ -161,8 +161,8 @@ export const INSTALACIO = {
   tancat: ["2026-10-09", "2026-10-12", "2026-10-16", "2026-12-08", "2026-12-25", "2027-01-01", "2027-01-06",
     "2027-03-19", "2027-03-26", "2027-03-28", "2027-03-29", "2027-04-04", "2027-04-05", "2027-05-01",
     "2027-07-04", "2027-07-11", "2027-07-18", "2027-07-25"],
-  fins14: ["2026-12-24", "2026-12-31", "2027-03-18"],   // obert fins a les 14:00, sense activitats en sec
-  fins20: ["2027-01-05", "2027-03-25"],                 // obert fins a les 20:00, sense activitats en sec
+  fins14: ["2026-12-24", "2026-12-31", "2027-01-05", "2027-03-18"],   // obert fins a les 14:00, sense activitats en sec
+  fins20: ["2027-03-25"],                 // obert fins a les 20:00, sense activitats en sec
 };
 const T_SET = new Set(INSTALACIO.tancat), F14 = new Set(INSTALACIO.fins14), F20 = new Set(INSTALACIO.fins20);
 /** Estat especial de la instal·lació en una data: { k, label, c } o null si és un dia normal */

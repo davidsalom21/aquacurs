@@ -1,9 +1,10 @@
+import { generarObservacions } from "./observacions.js";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   Waves, Users, ClipboardList, BarChart3, Dumbbell, Database, ChevronRight,
   ChevronLeft, Printer, Check, Award, AlertTriangle, ArrowUpRight, Minus,
   RotateCcw, Upload, Download, Search, X, Loader2, FileSpreadsheet, Sparkles,
-  Calendar, Clock, User, Mail, Send, Trash2, UserMinus, KeyRound, LogOut, BookOpen
+  Calendar, Clock, User, Mail, Send, Trash2, UserMinus, KeyRound, LogOut, BookOpen, Shuffle
 } from "lucide-react";
 import {
   waitForPaint, diplomaElementToPdfBase64, sendDiplomaEmail, EMAIL_RE
@@ -475,42 +476,10 @@ function finalRecommendation(level, scores, age, override) {
 }
 
 // ---- Comentari personalitzat automàtic segons les notes ----
-function joinList(a) { return a.length > 1 ? a.slice(0, -1).join(", ") + " i " + a[a.length - 1] : (a[0] || ""); }
-function themeOfItem(desc) {
-  const d = desc.toLowerCase();
-  if (d.includes("flota")) return "la flotació";
-  if (d.includes("respiraci")) return "la respiració";
-  if (d.includes("patada") || d.includes("cames") || d.includes("batuda")) return "la batuda de cames";
-  if (d.includes("braç")) return "el moviment de braços";
-  if (d.includes("submerge") || d.includes("submerg")) return "les immersions";
-  if (d.includes("hidrodin")) return "la posició hidrodinàmica";
-  if (d.includes("coordina")) return "la coordinació";
-  if (d.includes("nada") || d.includes("distànci") || d.includes("25m") || d.includes("50m")) return "la resistència nadant";
-  if (d.includes("actitud") || d.includes("participativ")) return "l'actitud i la participació";
-  if (d.includes("relax")) return "la relaxació a l'aigua";
-  if (d.includes("autònom")) return "l'autonomia";
-  if (d.includes("viratge")) return "els viratges";
-  if (d.includes("rolido") || d.includes("ondulat")) return "la tècnica";
-  return null;
-}
-function autoComment(level, scores) {
-  const items = itemsOf(level);
-  const ev = items.filter((it) => scores[it.id] != null);
-  if (ev.length === 0) return "";
-  const r = computeResult(level, scores);
-  const strong = [...new Set(ev.filter((it) => scores[it.id] >= 4).map((it) => themeOfItem(it.d)).filter(Boolean))].slice(0, 2);
-  const weak = [...new Set(ev.filter((it) => scores[it.id] < 3).map((it) => themeOfItem(it.d)).filter(Boolean))].slice(0, 2);
-  const periode = SHOW_RECOMMENDATION ? "el curs" : "el trimestre";
-  let open;
-  if (r.result === "PUJA") open = `Ha tingut una progressió molt bona al llarg d${SHOW_RECOMMENDATION ? "el curs" : "el trimestre"}`;
-  else if (r.result === "REFORÇ") open = `Ha anat avançant durant ${periode}, tot i que encara necessita temps per a afermar alguns aspectes`;
-  else open = "Ha treballat amb constància i ha consolidat molts dels objectius del nivell";
-  const s1 = strong.length ? `${open}, destacant especialment en ${joinList(strong)}.` : `${open}.`;
-  let s2;
-  if (weak.length) s2 = `${SHOW_RECOMMENDATION ? "De cara a la pròxima temporada" : "De cara al pròxim trimestre"}, convindria seguir reforçant ${joinList(weak)}.`;
-  else if (r.result === "PUJA") s2 = SHOW_RECOMMENDATION ? "Té una bona base per a afrontar nous reptes el curs vinent." : "Té una bona base per a continuar avançant.";
-  else s2 = "Amb una mica més de pràctica, assolirà els objectius pendents.";
-  return (s1 + " " + s2).trim();
+// Ara el text el genera src/observacions.js (més variat i amb el nom de l'alumne)
+function autoComment(level, scores, student, variant = 0) {
+  const nom = student && student.nom ? student.nom.trim().split(/\s+/)[0] : "";
+  return generarObservacions(level, scores, ITEMS[level] || [], { nom, seed: student ? student.id : "", variant });
 }
 
 const RESULT_META = {
@@ -1086,7 +1055,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
   const eff = override ? finalRecommendation(group.nivell, scores, studentAge(student), override) : autoFinal;
   const m = RESULT_META[eff.result];
   const manualComment = commentFor(studentId);
-  const effComment = manualComment != null ? manualComment : autoComment(group.nivell, scores);
+  const effComment = manualComment != null ? manualComment : autoComment(group.nivell, scores, student);
   const navList = groupStudents.filter((s) => !s.extra);
   const idx = navList.findIndex((s) => s.id === studentId);
   const allItems = ITEMS[group.nivell] || [];
@@ -1198,11 +1167,18 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
                 <span className="sn-pill" style={{ fontSize: ".6rem", background: manualComment != null ? "var(--aqua)22" : "var(--surface)", color: manualComment != null ? "var(--deep)" : "var(--muted)" }}>{manualComment != null ? "Manual" : "Automàtic"}</span>
               </div>
               <textarea className="sn-input" rows={4} style={{ fontSize: ".82rem", resize: "vertical", lineHeight: 1.4 }} value={effComment} placeholder="Es genera sol segons les notes…" disabled={!canGrade || Object.keys(scores).length === 0} onChange={(e) => setComment(studentId, e.target.value)} />
-              {manualComment != null && (
-                <button className="flex items-center gap-1" style={{ background: "none", border: "none", color: "var(--aqua)", fontSize: ".74rem", fontWeight: 600, cursor: "pointer", marginTop: 7, padding: 0 }} onClick={() => setComment(studentId, null)}>
-                  <RotateCcw size={12} /> Regenerar automàtic
-                </button>
-              )}
+              <div className="flex items-center gap-4 flex-wrap">
+                {canGrade && Object.keys(scores).length > 0 && (
+                  <button className="flex items-center gap-1" style={{ background: "none", border: "none", color: "var(--aqua)", fontSize: ".74rem", fontWeight: 600, cursor: "pointer", marginTop: 7, padding: 0 }} onClick={() => setComment(studentId, autoComment(group.nivell, scores, student, 1 + Math.floor(Math.random() * 100000)))}>
+                    <Shuffle size={12} /> Un altre text
+                  </button>
+                )}
+                {manualComment != null && (
+                  <button className="flex items-center gap-1" style={{ background: "none", border: "none", color: "var(--aqua)", fontSize: ".74rem", fontWeight: 600, cursor: "pointer", marginTop: 7, padding: 0 }} onClick={() => setComment(studentId, null)}>
+                    <RotateCcw size={12} /> Tornar a l'automàtic
+                  </button>
+                )}
+              </div>
             </div>
             {canGrade && <SingleDiplomaButton student={student} level={group.nivell} group={dipGroup} scores={scores} recOverride={override} comment={effComment} canSend={isCoord} actions={diplomaActions} />}
             <div style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 14 }}>
@@ -1608,7 +1584,7 @@ function makeDiplomaActions(evals, setEvals) {
 function DiplomaModal({ students, level, group, scoresFor, overrideFor, commentFor, canSend, actions, onClose }) {
   const [sending, setSending] = useState(false);
   const list = students.filter((s) => Object.keys(scoresFor(s.id)).length > 0);
-  const cOf = (sid) => { const mc = commentFor ? commentFor(sid) : null; return mc != null ? mc : autoComment(level, scoresFor(sid)); };
+  const cOf = (sid) => { const mc = commentFor ? commentFor(sid) : null; return mc != null ? mc : autoComment(level, scoresFor(sid), students.find((x) => x.id === sid)); };
   const entries = list.map((s) => {
     const e = actions.get(s.id) || {};
     return {
