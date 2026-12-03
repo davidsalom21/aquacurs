@@ -58,6 +58,7 @@ export const rowToGroup = (g) => ({
   id: g.id, nivell: g.nivell, dia: g.dia, hora: g.hora, monitor: g.monitor || "",
   codi: g.codi || "", monitors: (g.monitors && g.monitors.length ? g.monitors : (g.monitor ? [g.monitor] : [])),
   capacitat: g.capacitat ?? null, diesSetmana: g.dies_setmana || [], horaInici: g.hora_inici || "", horaFi: g.hora_fi || "",
+  numsDia: g.numeros_dia || {},
 });
 const groupToRow = (g) => ({
   id: g.id, nivell: g.nivell, dia: g.dia || "", hora: g.hora || "",
@@ -101,7 +102,7 @@ export async function fetchAll(rol) {
   const isCoord = rol === "coord_nat" || rol === "coord_gen";
   const isRecepcio = rol === "recepcio";
   const [groups, students, evals, profiles, extras] = await Promise.all([
-    selectAll("groups", "id, nivell, dia, hora, monitor, codi, monitors, capacitat, dies_setmana, hora_inici, hora_fi", (q) => q.order("id")),
+    selectAll("groups", "id, nivell, dia, hora, monitor, codi, monitors, capacitat, dies_setmana, hora_inici, hora_fi, numeros_dia", (q) => q.order("id")),
     selectAll("students", "id, nom, email, naixement, grup_id, baixa, dies, monitor_notes, observacions", (q) => q.order("id")),
     isRecepcio ? Promise.resolve([]) : selectAll("evaluations", "student_id, scores, override, comment, ready, ready_at, sent_at, sent_to, monitor", (q) => q.eq("season", SEASON)),
     isCoord ? selectAll("profiles", "id, nom, rol, login, actiu", (q) => q.order("nom")) : Promise.resolve([]),
@@ -346,13 +347,13 @@ export async function fetchUsuaris() {
 }
 export async function fetchMissatges() {
   const { data, error } = await supabase.from("missatges")
-    .select("id, de, de_nom, assumpte, text, resposta_a, created_at, missatges_destinataris(user_id, nom, llegit_at)")
+    .select("id, de, de_nom, assumpte, text, resposta_a, created_at, esborrat_remitent_at, missatges_destinataris(user_id, nom, llegit_at, esborrat_at)")
     .order("created_at", { ascending: false }).limit(400);
   if (error) throw new Error("No s'han pogut carregar els missatges.");
   return (data || []).map((m) => ({ ...m, dest: m.missatges_destinataris || [] }));
 }
 export async function countNoLlegits(uid) {
-  const { count, error } = await supabase.from("missatges_destinataris").select("missatge_id", { count: "exact", head: true }).eq("user_id", uid).is("llegit_at", null);
+  const { count, error } = await supabase.from("missatges_destinataris").select("missatge_id", { count: "exact", head: true }).eq("user_id", uid).is("llegit_at", null).is("esborrat_at", null);
   if (error) return 0;
   return count || 0;
 }
@@ -360,6 +361,10 @@ export async function enviarMissatge(destinataris, assumpte, cos, resposta) {
   const { data, error } = await supabase.rpc("enviar_missatge", { destinataris, assumpte, cos, resposta: resposta || null });
   if (error) throw new Error(error.message || "No s'ha pogut enviar el missatge.");
   return data;
+}
+export async function esborrarMissatges(ids) {
+  const { error } = await supabase.rpc("esborrar_missatges", { ids });
+  if (error) throw new Error("No s'han pogut esborrar els missatges.");
 }
 export async function marcarLlegit(mid) {
   await supabase.rpc("marcar_llegit", { mid });

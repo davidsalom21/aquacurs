@@ -259,6 +259,12 @@ const canGradeStudent = (s, nom, isCoord) => {
   return !s.monitorNotes || s.monitorNotes === nom;
 };
 const DIA_NOM = { dl: "dilluns", dm: "dimarts", dx: "dimecres", dj: "dijous", dv: "divendres", ds: "dissabte" };
+// Número de grup de Deporvision (el que fa servir recepció). Els grups d'un sol dia que l'app
+// ajunta amb el de dos dies conserven el seu número propi a numsDia ({ dl: 6727, dx: 6728 }).
+const numGrup = (g) => (g && g.id > 0 ? String(g.id) : "");
+const numsGrup = (g) => (g ? [numGrup(g), ...Object.values(g.numsDia || {}).map(String)].filter(Boolean) : []);
+const numAlumne = (s, g) => { const d = s && s.dies && s.dies.length === 1 ? s.dies[0] : null; return d && g && g.numsDia && g.numsDia[d] ? String(g.numsDia[d]) : numGrup(g); };
+const numsDiaText = (g) => Object.entries((g && g.numsDia) || {}).map(([d, n]) => `només ${DIA_NOM[d] || d}: ${n}`).join(" · ");
 const diesLabel = (dies) => (dies && dies.length ? "Només " + dies.map((d) => DIA_NOM[d] || d).join(" i ") : "");
 const DAY_ORDER = { dl: 0, dm: 1, dx: 2, dj: 3, dv: 4, ds: 5 };
 const minutesOf = (h) => { const m = String(h || "").match(/(\d{1,2})[:.](\d{2})/); return m ? +m[1] * 60 + +m[2] : 9999; };
@@ -986,7 +992,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
             <button key={g.id} className="sn-card sn-shadow sn-row" style={{ padding: 16, textAlign: "left", background: "#fff" }} onClick={() => setGroupId(g.id)}>
               <div className="flex items-center justify-between" style={{ marginBottom: 8 }}>
                 <div className="sn-pill" style={{ background: "var(--surface)", color: "var(--deep)" }}>{g.nivell}</div>
-                <span style={{ fontSize: ".74rem", color: g.monitor ? "var(--muted)" : "var(--coral)", fontWeight: 600 }}>{[g.codi, isCoord ? (groupMonitors(g).join(" i ") || UNASSIGNED) : groupMonitors(g).length > 1 ? "amb " + groupMonitors(g).filter((x) => x !== monitor).join(" i ") : ""].filter(Boolean).join(" · ")}</span>
+                <span style={{ fontSize: ".74rem", color: g.monitor ? "var(--muted)" : "var(--coral)", fontWeight: 600 }}>{[numGrup(g), isCoord ? (groupMonitors(g).join(" i ") || UNASSIGNED) : groupMonitors(g).length > 1 ? "amb " + groupMonitors(g).filter((x) => x !== monitor).join(" i ") : ""].filter(Boolean).join(" · ")}</span>
               </div>
               <div className="flex items-center gap-2 text-sm" style={{ color: "var(--muted)", marginBottom: 10 }}>
                 <Clock size={14} /> {g.dia} · {g.hora}
@@ -1009,7 +1015,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
       <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
         <div>
           <h2 className="sn-display" style={{ fontSize: "1.4rem", fontWeight: 800 }}>{group.nivell} · {group.hora}</h2>
-          <div style={{ fontSize: ".8rem", color: "var(--muted)" }}>{group.codi ? group.codi + " · " : ""}{group.dia} · {groupMonitors(group).join(" i ") || UNASSIGNED}</div>
+          <div style={{ fontSize: ".8rem", color: "var(--muted)" }}>{numGrup(group) ? numGrup(group) + " · " : ""}{group.dia} · {groupMonitors(group).join(" i ") || UNASSIGNED}</div>
         </div>
         <div className="flex gap-2">
           <button className="sn-btn sn-btn-ghost" onClick={() => setShowAdd(true)}><User size={16} /> Afegir alumne</button>
@@ -1028,7 +1034,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
           const tags = (
             <>
               {dl && <span className="sn-pill" style={{ background: "#2f6f9f14", color: "#2f6f9f", fontSize: ".66rem" }}><Calendar size={11} /> {dl}</span>}
-              {s.extra && <span className="sn-pill" style={{ background: "var(--surface)", color: "var(--muted)", fontSize: ".66rem" }} title="Ve també a un altre grup, on li posen les notes">Notes en un altre grup ({groupById(s.grupId)?.codi || groupById(s.grupId)?.nivell || "—"})</span>}
+              {s.extra && <span className="sn-pill" style={{ background: "var(--surface)", color: "var(--muted)", fontSize: ".66rem" }} title="Ve també a un altre grup, on li posen les notes">Notes en un altre grup ({numGrup(groupById(s.grupId)) || groupById(s.grupId)?.nivell || "—"})</span>}
               {shared && !s.monitorNotes && <span className="sn-pill" style={{ background: "#E2A23A1c", color: "#8a5a10", fontSize: ".66rem" }}>Sense monitor de notes</span>}
               {shared && s.monitorNotes && <span className="sn-pill" style={{ background: "var(--surface)", color: s.monitorNotes === monitor ? "var(--deep)" : "var(--muted)", fontSize: ".66rem" }}>Notes: {s.monitorNotes === monitor ? "tu" : s.monitorNotes}</span>}
               {!shared && !s.extra && !isCoord && !notesHere && <span className="sn-pill" style={{ background: "var(--surface)", color: "var(--muted)", fontSize: ".66rem" }}>Notes: {nm}</span>}
@@ -2492,7 +2498,7 @@ function Dades({ students, setStudents, setEvals, onGroupSaved }) {
           <div className="sn-display" style={{ fontWeight: 700 }}>Alumnes ({students.length})</div>
           <div className="flex items-center gap-2" style={{ background: "var(--surface)", borderRadius: 10, padding: "6px 10px" }}>
             <Search size={15} color="var(--muted)" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nom o codi" style={{ border: "none", background: "transparent", outline: "none", fontSize: ".88rem", width: 180 }} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nom o número" style={{ border: "none", background: "transparent", outline: "none", fontSize: ".88rem", width: 180 }} />
           </div>
         </div>
         <div style={{ maxHeight: 400, overflow: "auto" }}>
@@ -2570,7 +2576,7 @@ function GroupPicker({ value, onChange, students, dies, exclude }) {
         <optgroup key={k} label={t}>
           {GROUPS.filter((g) => (g.diesSetmana || [])[0] === k && g.id !== exclude).map((g) => {
             const cap = groupCap(g); const max = Math.max(...dayCounts(students, g).map((x) => x.n));
-            return <option key={g.id} value={g.id}>{g.hora} · {g.nivell} · {g.codi} · {groupMonitors(g).join(" i ") || "sense monitor"} ({max}/{cap})</option>;
+            return <option key={g.id} value={g.id}>{g.hora} · {g.nivell} · {numGrup(g)} · {groupMonitors(g).join(" i ") || "sense monitor"} ({max}/{cap})</option>;
           })}
         </optgroup>
       ))}
@@ -2607,8 +2613,8 @@ function StudentForm({ initial, students, onSave, onCancel, title, saveLabel }) 
       {g && <div className="flex items-center gap-2 flex-wrap" style={{ fontSize: ".76rem", color: "var(--muted)", marginTop: 8 }}>Places ocupades: <CapBadges students={students.filter((s) => s.id !== initial?.id)} g={g} /></div>}
       {age != null && <div style={{ fontSize: ".76rem", color: "var(--muted)", marginTop: 4 }}>Edat a l'1 d'octubre (inici dels cursos): <b style={{ color: "var(--deep)" }}>{ageLabel(f.naixement)}</b></div>}
       {g && ageWarning(f.naixement, g.nivell) && <div style={{ color: "#8a5a10", background: "#E2A23A1c", borderRadius: 8, padding: "6px 9px", fontSize: ".8rem", marginTop: 6 }}><AlertTriangle size={13} style={{ display: "inline", marginRight: 4 }} />{ageWarning(f.naixement, g.nivell)} Es pot inscriure igualment si és una excepció.</div>}
-      {dup && <div style={{ color: "var(--coral)", fontSize: ".8rem", marginTop: 8 }}>Ja hi ha un alumne amb el codi {f.codi}: {dup.nom} ({groupById(dup.grupId)?.codi || "sense grup"}). No es pot crear una segona fitxa.</div>}
-      {!dup && sameName && <div style={{ color: "#8a5a10", fontSize: ".8rem", marginTop: 8 }}>Compte: ja hi ha un alumne amb aquest nom ({groupById(sameName.grupId)?.codi || "sense grup"}). Comprova que no siga el mateix.</div>}
+      {dup && <div style={{ color: "var(--coral)", fontSize: ".8rem", marginTop: 8 }}>Ja hi ha un alumne amb el codi {f.codi}: {dup.nom} ({numGrup(groupById(dup.grupId)) || "sense grup"}). No es pot crear una segona fitxa.</div>}
+      {!dup && sameName && <div style={{ color: "#8a5a10", fontSize: ".8rem", marginTop: 8 }}>Compte: ja hi ha un alumne amb aquest nom ({numGrup(groupById(sameName.grupId)) || "sense grup"}). Comprova que no siga el mateix.</div>}
       {!emailOk && <div style={{ color: "var(--coral)", fontSize: ".8rem", marginTop: 8 }}>El correu no té un format vàlid.</div>}
       {full && <div style={{ color: "var(--coral)", fontSize: ".8rem", marginTop: 8 }}>El grup està ple algun dels dies triats. Pots apuntar-lo igualment o posar-lo a la llista d'espera.</div>}
       <div className="flex gap-2 flex-wrap" style={{ marginTop: 12 }}>
@@ -2634,7 +2640,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
   const flash = (t, m) => { setMsg({ t, m }); setTimeout(() => setMsg(null), 5000); };
 
   const nq = normTxt(q.trim());
-  const groupsShown = !nq ? GROUPS : GROUPS.filter((g) => normTxt(g.codi).includes(nq) || normTxt(g.nivell).includes(nq) || groupMonitors(g).some((m) => normTxt(m).includes(nq)) || normTxt(g.hora).includes(nq));
+  const groupsShown = !nq ? GROUPS : GROUPS.filter((g) => numsGrup(g).some((n) => n.includes(nq)) || normTxt(g.nivell).includes(nq) || groupMonitors(g).some((m) => normTxt(m).includes(nq)) || normTxt(g.hora).includes(nq));
   const studentHits = nq.length >= 3 ? students.filter((s) => normTxt(s.nom).includes(nq) || String(s.id) === q.trim()).slice(0, 12) : [];
   const g = groupById(gid);
 
@@ -2654,7 +2660,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
       const id = f.codi && /^\d+$/.test(String(f.codi).trim()) ? +String(f.codi).trim() : -Date.now();
       setStudents((prev) => [...prev, { id, ...data }]);
       if (form.fromEspera) { try { await deleteEspera(form.fromEspera); setEspera((p) => (p || []).filter((x) => x.id !== form.fromEspera)); } catch {} }
-      flash("ok", `${data.nom} inscrit a ${groupById(data.grupId)?.codi || "el grup"}.`);
+      flash("ok", `${data.nom} inscrit a ${numGrup(groupById(data.grupId)) || "el grup"}.`);
       setGid(data.grupId);
     }
     setForm(null);
@@ -2665,7 +2671,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
     const ex = EXTRAS.find((e) => e.studentId === sid && e.grupId === grupId);
     if (ex) { deleteExtra(sid, grupId).then(() => { EXTRAS.splice(EXTRAS.indexOf(ex), 1); bump(); }).catch((e) => flash("err", e.message)); }
     setStudents((prev) => prev.map((x) => (x.id === sid ? { ...x, grupId, dies: dies && dies.length ? dies : null, monitorNotes: null } : x)));
-    flash("ok", `${s?.nom} canviat a ${groupById(grupId)?.codi}. L'historial guarda la data del canvi.`);
+    flash("ok", `${s?.nom} canviat a ${numGrup(groupById(grupId))}. L'historial guarda la data del canvi.`);
     setMoveFor(null); setGid(grupId);
   };
   const doExtra = async () => {
@@ -2693,7 +2699,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
       <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
         <div>
           <h2 className="sn-display" style={{ fontSize: "1.5rem", fontWeight: 800 }}>Recepció</h2>
-          <p style={{ color: "var(--muted)", fontSize: ".86rem" }}>Grups ordenats per dies i hores. Busca per codi de grup, nivell, monitor o nom de l'alumne.</p>
+          <p style={{ color: "var(--muted)", fontSize: ".86rem" }}>Grups ordenats per dies i hores. Busca per número de grup, nivell, monitor o nom de l'alumne.</p>
         </div>
         <button className="sn-btn sn-btn-dark" onClick={() => { setForm({ mode: "new", initial: { grupId: gid || null } }); window.scrollTo({ top: 0, behavior: "smooth" }); }}><User size={16} /> Nou alumne</button>
       </div>
@@ -2712,7 +2718,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
           {studentHits.map((s) => { const sg = groupById(s.grupId); return (
             <div key={s.id} className="sn-row flex items-center justify-between gap-2 flex-wrap" style={{ padding: "9px 14px", borderTop: "1px solid var(--line)", fontSize: ".86rem" }} onClick={() => { setGid(s.grupId); setQ(""); }}>
               <span><b>{s.nom}</b> <span style={{ color: "var(--muted)" }}>#{s.id}</span></span>
-              <span style={{ color: "var(--muted)", fontSize: ".78rem" }}>{sg ? `${sg.codi} · ${sg.dia} ${sg.hora}` : "sense grup"}{s.dies ? ` · ${diesLabel(s.dies)}` : ""}{s.baixa ? " · baixa" : ""}</span>
+              <span style={{ color: "var(--muted)", fontSize: ".78rem" }}>{sg ? `${numAlumne(s, sg)} · ${sg.dia} ${sg.hora}` : "sense grup"}{s.dies ? ` · ${diesLabel(s.dies)}` : ""}{s.baixa ? " · baixa" : ""}</span>
             </div>
           ); })}
         </div>
@@ -2732,7 +2738,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
                       <div style={{ fontSize: ".86rem" }}><b>{x.horaInici || x.hora}</b> · {x.nivell}</div>
                       <CapBadges students={students} g={x} />
                     </div>
-                    <div style={{ fontSize: ".74rem", color: "var(--muted)" }}>{x.codi} · {groupMonitors(x).join(" i ") || "sense monitor"}</div>
+                    <div style={{ fontSize: ".74rem", color: "var(--muted)" }}>{numGrup(x)} · {groupMonitors(x).join(" i ") || "sense monitor"}</div>
                   </div>
                 ))}
               </div>
@@ -2747,7 +2753,8 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                   <div className="sn-display" style={{ fontWeight: 800, fontSize: "1.1rem" }}>{g.nivell} · {g.hora}</div>
-                  <div style={{ fontSize: ".8rem", color: "var(--muted)" }}>{g.codi} · {g.dia} · {groupMonitors(g).join(" i ") || "sense monitor"}</div>
+                  <div style={{ fontSize: ".8rem", color: "var(--muted)" }}>{numGrup(g)} · {g.dia} · {groupMonitors(g).join(" i ") || "sense monitor"}</div>
+                  {numsDiaText(g) && <div style={{ fontSize: ".74rem", color: "var(--muted)" }}>Números de dia solt: {numsDiaText(g)}</div>}
                 </div>
                 <button className="sn-btn sn-btn-ghost" style={{ padding: ".4rem .6rem" }} onClick={() => setGid(null)}><X size={15} /></button>
               </div>
@@ -2763,8 +2770,8 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
                       <div style={{ fontSize: ".74rem", color: s.email ? "var(--muted)" : "var(--coral)" }}>{s.email || "Sense correu"}{s.naixement ? ` · ${studentAgeLabel(s)} a l'1/10` : " · sense data de naixement"}</div>
                     </div>
                     <div className="flex items-center gap-1 flex-wrap">
-                      {diesLabel(s.extra ? s.extra.dies : s.dies) && <span className="sn-pill" style={{ background: "#2f6f9f14", color: "#2f6f9f", fontSize: ".66rem" }}>{diesLabel(s.extra ? s.extra.dies : s.dies)}</span>}
-                      {s.extra && <span className="sn-pill" style={{ background: "var(--surface)", color: "var(--muted)", fontSize: ".66rem" }}>2n grup · principal {groupById(s.grupId)?.codi}</span>}
+                      {diesLabel(s.extra ? s.extra.dies : s.dies) && <span className="sn-pill" style={{ background: "#2f6f9f14", color: "#2f6f9f", fontSize: ".66rem" }}>{diesLabel(s.extra ? s.extra.dies : s.dies)}{numAlumne(s.extra ? s.extra : s, g) !== numGrup(g) ? ` · ${numAlumne(s.extra ? s.extra : s, g)}` : ""}</span>}
+                      {s.extra && <span className="sn-pill" style={{ background: "var(--surface)", color: "var(--muted)", fontSize: ".66rem" }}>2n grup · principal {numGrup(groupById(s.grupId))}</span>}
                       {s.baixa && <BaixaPill />}
                     </div>
                   </div>
@@ -2818,7 +2825,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
           <div key={w.id} className="flex items-center justify-between gap-2 flex-wrap" style={{ padding: "10px 14px", borderTop: "1px solid var(--line)", fontSize: ".86rem" }}>
             <div>
               <b>{w.nom}</b> <span style={{ color: "var(--muted)", fontSize: ".76rem" }}>des del {fmtDate(w.created_at)}</span>
-              <div style={{ fontSize: ".76rem", color: "var(--muted)" }}>{wg ? `${wg.codi} · ${wg.dia} ${wg.hora}` : "sense grup"}{w.dies && w.dies.length ? ` · ${diesLabel(w.dies)}` : ""}{w.email ? ` · ${w.email}` : ""}{w.notes ? ` · ${w.notes}` : ""}</div>
+              <div style={{ fontSize: ".76rem", color: "var(--muted)" }}>{wg ? `${numAlumne(w, wg)} · ${wg.dia} ${wg.hora}` : "sense grup"}{w.dies && w.dies.length ? ` · ${diesLabel(w.dies)}` : ""}{w.email ? ` · ${w.email}` : ""}{w.notes ? ` · ${w.notes}` : ""}</div>
               {wg && <div style={{ marginTop: 3 }}><CapBadges students={students} g={wg} /></div>}
             </div>
             <div className="flex gap-1.5">
@@ -2929,7 +2936,7 @@ function Calendari({ me, isCoord }) {
                 <div key={g.id} className="sn-row flex items-center justify-between gap-2 flex-wrap" style={{ padding: "11px 14px", borderTop: "1px solid var(--line)" }} onClick={() => setOpen({ g, iso: day })}>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: ".9rem" }}>{g.horaInici || g.hora} · {g.nivell}</div>
-                    <div style={{ fontSize: ".74rem", color: "var(--muted)" }}>{g.codi} · {groupMonitors(g).join(" i ") || UNASSIGNED}{!mine(g) && !isCoord ? " · substitució" : ""}</div>
+                    <div style={{ fontSize: ".74rem", color: "var(--muted)" }}>{numGrup(g)} · {groupMonitors(g).join(" i ") || UNASSIGNED}{!mine(g) && !isCoord ? " · substitució" : ""}</div>
                   </div>
                   <div className="flex items-center gap-2">
                     {st ? <span className="sn-pill" style={{ background: "#12A88E1c", color: "var(--puja)", fontSize: ".68rem" }}><Check size={11} /> {st.validat_per}{st.corregit_per ? ` · corregit` : ""}</span>
@@ -2988,7 +2995,7 @@ function PassarLlista({ g, iso, me, isCoord, session, onClose }) {
       <button className="sn-btn sn-btn-ghost" style={{ marginBottom: 12 }} onClick={() => onClose(false)}><ChevronLeft size={16} /> Tornar al calendari</button>
       <div className="sn-card sn-shadow" style={{ background: "#fff", padding: 16, marginBottom: 12 }}>
         <div className="sn-display" style={{ fontWeight: 800, fontSize: "1.15rem" }}>{g.nivell} · {g.horaInici || g.hora}</div>
-        <div style={{ fontSize: ".8rem", color: "var(--muted)" }}>{fmtLlarg(iso)} · {g.codi} · {groupMonitors(g).join(" i ")}</div>
+        <div style={{ fontSize: ".8rem", color: "var(--muted)" }}>{fmtLlarg(iso)} · {numGrup(g)} · {groupMonitors(g).join(" i ")}</div>
         {session && <div style={{ fontSize: ".8rem", color: "var(--puja)", marginTop: 6 }}><Check size={13} style={{ display: "inline" }} /> Validada per {session.validat_per} el {fmtDate(session.validat_at)}{session.corregit_per ? ` · corregida per ${session.corregit_per} el ${fmtDate(session.corregit_at)}` : ""}</div>}
         {future && <div style={{ fontSize: ".8rem", color: "var(--muted)", marginTop: 6 }}>Aquesta classe encara no s'ha fet: es podrà passar llista el mateix dia.</div>}
         {!isMonitorOf(g, me.nom) && !isCoord && !session && !future && <div style={{ fontSize: ".8rem", color: "#8a5a10", marginTop: 6 }}>No és un grup teu: passa llista només si avui el cobreixes tu. Quedarà registrat amb el teu nom.</div>}

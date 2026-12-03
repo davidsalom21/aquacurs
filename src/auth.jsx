@@ -306,7 +306,7 @@ export function GroupsPanel({ groups, monitorNames, onSaved }) {
     const monitors = [...new Set(cur.filter(Boolean))];
     const ng = { ...g, monitors, monitor: monitors[0] || "" };
     setSaving(g.id); setMsg(null);
-    try { await saveGroup(ng); onSaved(ng); setMsg({ t: "ok", m: `${g.codi || g.nivell} ${g.dia} ${g.hora}: ${monitors.join(" i ") || "sense monitor"}.` }); }
+    try { await saveGroup(ng); onSaved(ng); setMsg({ t: "ok", m: `${g.id > 0 ? g.id : g.nivell} ${g.dia} ${g.hora}: ${monitors.join(" i ") || "sense monitor"}.` }); }
     catch (e) { setMsg({ t: "err", m: e.message }); }
     finally { setSaving(null); }
   };
@@ -325,7 +325,7 @@ export function GroupsPanel({ groups, monitorNames, onSaved }) {
             <div key={g.id} className="flex items-center justify-between gap-2 flex-wrap" style={{ padding: "8px 14px", borderTop: "1px solid var(--surface)", fontSize: ".86rem" }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600 }}>{g.nivell}</div>
-                <div style={{ fontSize: ".74rem", color: "var(--muted)" }}>{g.codi || "#" + g.id} · {g.dia} {g.hora}</div>
+                <div style={{ fontSize: ".74rem", color: "var(--muted)" }}>{g.id} · {g.dia} {g.hora}</div>
               </div>
               <div className="flex items-center gap-2">
                 {saving === g.id && <Loader2 size={14} className="animate-spin" />}
