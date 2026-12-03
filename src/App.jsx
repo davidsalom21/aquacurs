@@ -636,8 +636,8 @@ async function storeSet(k, v) { try { localStorage.setItem("aquacurs:" + k, JSON
 /* ============================ ROLS ============================ */
 const ROLES = {
   monitor: { label: "Monitor/a", icon: User, desc: "Avalua els teus grups i genera els diplomes.", tabs: ["cal", "aval", "meto", "msg"], defaultTab: "cal" },
-  coord_nat: { label: "Coordinació de natació", icon: Users, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies.", tabs: ["segu", "aval", "asis", "meto", "msg", "recep", "taul", "dades", "usu"], defaultTab: "segu" },
-  coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Visió global del centre i totes les activitats. També pot enviar els diplomes.", tabs: ["segu", "aval", "asis", "meto", "msg", "recep", "taul", "ruti", "dades", "usu"], defaultTab: "taul" },
+  coord_nat: { label: "Coordinació de natació", icon: Users, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies.", tabs: ["notes", "asis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
+  coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Visió global del centre i totes les activitats. També pot enviar els diplomes.", tabs: ["notes", "asis", "alum", "meto", "msg", "usu", "ruti"], defaultTab: "notes" },
   recepcio: { label: "Recepció", icon: Users, desc: "Inscriu alumnes, canvia'ls de grup i gestiona la llista d'espera.", tabs: ["recep", "msg"], defaultTab: "recep" },
 };
 
@@ -778,6 +778,9 @@ function AppConnected() {
   };
 
   const ALL_TABS = [
+    { id: "notes", label: "Notes i diplomes", icon: Award },
+    { id: "asis", label: "Assistència", icon: Calendar },
+    { id: "alum", label: "Alumnes i grups", icon: Users },
     { id: "segu", label: "Seguiment", icon: Users },
     { id: "aval", label: "Avaluació", icon: ClipboardList },
     { id: "taul", label: "Tauler", icon: BarChart3 },
@@ -788,7 +791,6 @@ function AppConnected() {
     { id: "cal", label: "Calendari", icon: Calendar },
     { id: "meto", label: "Metodologia", icon: BookOpen },
     { id: "msg", label: "Missatges", icon: Mail },
-    { id: "asis", label: "Assistència", icon: Calendar },
   ];
 
   if (boot.checking) return <div className="sn-root" style={{ minHeight: "100vh" }}><style>{CSS}</style></div>;
@@ -854,6 +856,8 @@ function AppConnected() {
       </header>
 
       <main key={me.id} style={{ maxWidth: 1180, margin: "0 auto", padding: "22px 20px 60px" }}>
+        {activeTab === "notes" && <NotesDiplomes role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
+        {activeTab === "alum" && <AlumnesGrups students={students} setStudents={setStudents} me={me} bump={() => setGroupsVer((v) => v + 1)} onGroupSaved={onGroupSaved} />}
         {activeTab === "segu" && <Seguiment students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
         {activeTab === "aval" && <Avaluacio role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
         {activeTab === "taul" && <Tauler students={students} evals={evals} />}
@@ -3023,6 +3027,39 @@ function PassarLlista({ g, iso, me, isCoord, session, onClose }) {
         </div>
       )}
       {editing && canEdit && !session && <p style={{ fontSize: ".76rem", color: "var(--muted)", marginTop: 8 }}>Un cop validada, només coordinació la pot corregir.</p>}
+    </div>
+  );
+}
+
+
+/* ============================ PESTANYES AGRUPADES DE COORDINACIÓ ============================ */
+function SubTabs({ items, value, onChange }) {
+  return (
+    <div className="flex gap-1.5 overflow-x-auto mb-4 no-print">
+      {items.map(([id, label]) => <button key={id} className={`sn-btn ${value === id ? "sn-btn-dark" : "sn-btn-ghost"}`} style={{ padding: ".5rem .85rem", fontSize: ".84rem", whiteSpace: "nowrap" }} onClick={() => onChange(id)}>{label}</button>)}
+    </div>
+  );
+}
+// Notes i diplomes = Seguiment per monitor (revisar i enviar) + Per grup (posar notes) + Resum (xifres i, a final de curs, planificació)
+function NotesDiplomes({ role, me, students, setStudents, evals, setEvals }) {
+  const [v, setV] = useState("monitor");
+  return (
+    <div>
+      <SubTabs value={v} onChange={setV} items={[["monitor", "Per monitor"], ["grup", "Per grup"], ["resum", "Resum"]]} />
+      {v === "monitor" && <Seguiment students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
+      {v === "grup" && <Avaluacio role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
+      {v === "resum" && <Tauler students={students} evals={evals} />}
+    </div>
+  );
+}
+// Alumnes i grups = Recepció (alumnes, canvis, baixes, llista d'espera) + monitors de cada grup
+function AlumnesGrups({ students, setStudents, me, bump, onGroupSaved }) {
+  const [v, setV] = useState("alumnes");
+  return (
+    <div>
+      <SubTabs value={v} onChange={setV} items={[["alumnes", "Alumnes"], ["monitors", "Monitors dels grups"]]} />
+      {v === "alumnes" && <Recepcio students={students} setStudents={setStudents} me={me} isCoord bump={bump} />}
+      {v === "monitors" && <GroupsPanel groups={GROUPS} monitorNames={MONITORS} onSaved={onGroupSaved} />}
     </div>
   );
 }
