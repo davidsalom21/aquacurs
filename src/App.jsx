@@ -637,7 +637,7 @@ async function storeSet(k, v) { try { localStorage.setItem("aquacurs:" + k, JSON
 const ROLES = {
   monitor: { label: "Monitor/a", icon: User, desc: "Avalua els teus grups i genera els diplomes.", tabs: ["cal", "aval", "meto", "msg"], defaultTab: "cal" },
   coord_nat: { label: "Coordinació de natació", icon: Users, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies.", tabs: ["notes", "asis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
-  coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Visió global del centre i totes les activitats. També pot enviar els diplomes.", tabs: ["notes", "asis", "alum", "meto", "msg", "usu", "ruti"], defaultTab: "notes" },
+  coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Visió global del centre i totes les activitats. També pot enviar els diplomes.", tabs: ["notes", "asis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
   recepcio: { label: "Recepció", icon: Users, desc: "Inscriu alumnes, canvia'ls de grup i gestiona la llista d'espera.", tabs: ["recep", "msg"], defaultTab: "recep" },
 };
 
