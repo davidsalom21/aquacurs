@@ -116,14 +116,14 @@ export function Generador({ data, initialLevel, initialMaterial, initialObjectiu
           {ses.parts.map((p, pi) => (
             <div key={pi} style={{ marginTop: 12 }}>
               <div style={{ fontSize: ".72rem", letterSpacing: ".08em", textTransform: "uppercase", fontWeight: 700, color: "#12B0A0" }}>{p.titol}</div>
-              {p.items.length === 0 && <div style={{ fontSize: ".84rem", color: "var(--muted)", padding: "6px 0" }}>No hi ha cap exercici d'aquesta part amb el material triat. Prova d'afegir-ne.</div>}
+              {p.items.length === 0 && <div style={{ fontSize: ".84rem", color: "var(--muted)", padding: "6px 0" }}>No hi ha cap exercici d'esta part amb el material triat. Prova d'afegir-ne.</div>}
               {p.items.map((it, ii) => (
                 <div key={it.id} className="flex items-start justify-between gap-2" style={{ padding: "8px 0", borderTop: ii ? "1px solid var(--surface)" : "none" }}>
                   <div style={{ fontSize: ".9rem", lineHeight: 1.45 }}>
                     {it.text}
                     <div style={{ fontSize: ".7rem", color: "var(--muted)", marginTop: 2 }}>{it.material.length ? it.material.map((m) => data.material[m]).join(", ") : "Sense material"}{it.origen !== "propi" ? ` · ${it.origen}` : ""}</div>
                   </div>
-                  <button className="sn-btn sn-btn-ghost no-print" title="Canviar aquest exercici" style={{ padding: ".35rem .5rem", flexShrink: 0 }} onClick={() => swap(pi, ii)}><RefreshCw size={14} /></button>
+                  <button className="sn-btn sn-btn-ghost no-print" title="Canviar este exercici" style={{ padding: ".35rem .5rem", flexShrink: 0 }} onClick={() => swap(pi, ii)}><RefreshCw size={14} /></button>
                 </div>
               ))}
             </div>
@@ -164,8 +164,8 @@ export function SessioDelDia({ appLevel, numero }) {
                 {d.nota && <div style={{ fontSize: ".78rem", color: "var(--muted)", marginTop: 4 }}>Nota: {d.nota}</div>}
               </ol>
             )}
-            {open && !d && <div style={{ fontSize: ".78rem", color: "var(--muted)", marginTop: 4 }}>Aquesta sessió no està desenvolupada al llibre. Pots generar-ne una amb el seu objectiu i material.</div>}
-            {open && <button className="sn-btn sn-btn-ghost" style={{ marginTop: 8, padding: ".4rem .7rem", fontSize: ".8rem" }} onClick={() => setGen({ obj: c?.objectiu || "", mat: matKeys(c?.material) })}><Sparkles size={14} /> Generar una sessió amb aquest objectiu</button>}
+            {open && !d && <div style={{ fontSize: ".78rem", color: "var(--muted)", marginTop: 4 }}>Esta sessió no està desenvolupada al llibre. Pots generar-ne una amb el seu objectiu i material.</div>}
+            {open && <button className="sn-btn sn-btn-ghost" style={{ marginTop: 8, padding: ".4rem .7rem", fontSize: ".8rem" }} onClick={() => setGen({ obj: c?.objectiu || "", mat: matKeys(c?.material) })}><Sparkles size={14} /> Generar una sessió amb este objectiu</button>}
           </div>
         );
       })}
@@ -232,7 +232,7 @@ export function Metodologia({ defaultLevel }) {
               <div style={{ color: "var(--muted)" }}><b style={{ color: "var(--ink)" }}>Material:</b> {d?.material || c.material || "—"}</div>
               {d ? (
                 <ol style={{ margin: "10px 0 0 18px", lineHeight: 1.5 }}>{d.exercicis.map((e, i) => <li key={i} style={{ marginBottom: 6 }}>{e}</li>)}</ol>
-              ) : <div style={{ marginTop: 10, fontSize: ".84rem", color: "var(--muted)" }}>Aquesta sessió no està desenvolupada al llibre. A «Crear sessió» en pots generar una amb aquest objectiu.</div>}
+              ) : <div style={{ marginTop: 10, fontSize: ".84rem", color: "var(--muted)" }}>Esta sessió no està desenvolupada al llibre. A «Crear sessió» en pots generar una amb este objectiu.</div>}
               {d?.nota && <div style={{ marginTop: 8, fontSize: ".82rem", color: "var(--muted)" }}>Nota: {d.nota}</div>}
             </div>
             <Generador key={sub + openSes} data={data} compact initialLevel={appLevel} initialMaterial={[]} initialObjectiu={c.objectiu} />

@@ -192,7 +192,7 @@ export function calKind(g) {
   if (d.includes("ds")) return "ds";
   return null;
 }
-/** Té classe aquest grup en aquesta data? */
+/** Té classe este grup en esta data? */
 export const hasSession = (g, iso) => { const k = calKind(g); return !!k && SETS[k].has(iso); };
 /** Totes les dates de classe d'un grup */
 export const sessionDates = (g) => { const k = calKind(g); return k ? [...SETS[k]].sort() : []; };
@@ -201,7 +201,7 @@ export function trimestreOf(iso) {
   for (const [t, v] of Object.entries(TRIMESTRES)) { const all = [...v.LX, ...v.MJ].sort(); if (iso >= all[0] && iso <= all[all.length - 1]) return t; }
   return null;
 }
-/** Un alumne que només va uns dies, ve en aquesta data? (el dia de la cloenda venen tots) */
+/** Un alumne que només va uns dies, ve en esta data? (el dia de la cloenda venen tots) */
 export const comesOn = (dies, iso) => !dies || !dies.length || iso === FESTA_CLOENDA || dies.includes(weekdayCode(iso));
 
 /**

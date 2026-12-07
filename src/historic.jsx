@@ -62,7 +62,7 @@ export default function Historic({ students, groupById, groupMonitors, extras, D
       if (!ds.length) return <div style={{ fontSize: ".8rem", color: "var(--muted)", paddingTop: 6 }}>Cap diploma registrat.</div>;
       return ds.map((d) => (
         <div key={d.trimestre} style={{ fontSize: ".8rem", paddingTop: 5 }}>
-          <b>{TRIM[d.trimestre]}</b>: {d.sent_at ? `enviat el ${fmt(d.sent_at)} a ${d.sent_to}` : d.ready_at ? "diploma llest, pendent d'enviar" : "notes en curs"}{d.monitor ? ` · ${d.monitor}` : ""}
+          <b>{TRIM[d.trimestre]}</b>: {d.sent_at ? `enviat el ${fmt(d.sent_at)} a ${d.sent_to}` : d.ready_at ? "diploma revisat, pendent d'enviar" : "notes en curs"}{d.monitor ? ` · ${d.monitor}` : ""}
         </div>
       ));
     };
@@ -132,7 +132,7 @@ export default function Historic({ students, groupById, groupMonitors, extras, D
           </div>
         ))}
         {dipObert && DiplomaView && <DiplomaView dip={dipObert.dip} season={dipObert.season} onClose={() => setDipObert(null)} />}
-        {data && !st && !temporades.length && <div style={{ marginTop: 12, color: "var(--muted)", fontSize: ".85rem" }}>No hi ha dades d'aquest alumne.</div>}
+        {data && !st && !temporades.length && <div style={{ marginTop: 12, color: "var(--muted)", fontSize: ".85rem" }}>No hi ha dades d'este alumne.</div>}
         {data && st && !temporades.length && (
           <p style={{ marginTop: 12, color: "var(--muted)", fontSize: ".8rem" }}>Les temporades tancades (amb el diploma final) apareixeran ací quan coordinació tanque cada temporada, a partir de la 26-27.</p>
         )}

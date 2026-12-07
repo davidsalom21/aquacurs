@@ -87,7 +87,7 @@ Piscina Municipal de Carcaixent`;
       body: JSON.stringify(payload),
     });
   } catch {
-    return res.status(502).json({ error: "No s'ha pogut contactar amb el servei de correu." });
+    return res.status(502).json({ error: "No s'ha pogut contactar amb el servici de correu." });
   }
 
   let data = {};

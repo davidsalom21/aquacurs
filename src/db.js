@@ -1,7 +1,7 @@
 /* ============================================================
    Connexió amb Supabase: sessió, càrrega de dades i sincronització.
    L'app continua treballant amb la mateixa forma de dades que abans
-   (students[], evals{ "25-26:id": {...} }); aquest mòdul compara cada
+   (students[], evals{ "25-26:id": {...} }); este mòdul compara cada
    canvi amb l'estat anterior i el desa a la base de dades.
    ============================================================ */
 import { createClient } from "@supabase/supabase-js";
@@ -124,7 +124,7 @@ export async function fetchAll(rol) {
       if (Object.keys(e.scores).length && (!cur || cur.trimestre < t)) PREV_EVALS[r.student_id] = { ...e, trimestre: t };
     }
   });
-  // Trimestre nou: les notes de l'anterior apareixen ja posades (sense desar fins que el monitor les revisa)
+  // Trimestre nou: les notes de l'anterior apareixen ja posades (sense guardar fins que el monitor les revisa)
   for (const [sid, p] of Object.entries(PREV_EVALS)) {
     const k = evalKey(+sid);
     if (!ev[k]) ev[k] = { scores: { ...p.scores }, monitor: p.monitor || "", copiat: p.trimestre };
@@ -141,7 +141,7 @@ export async function fetchAll(rol) {
 /* ---------------- Inscripcions extra (alumne a dos grups) ---------------- */
 export async function saveExtra(e) {
   const { error } = await supabase.from("inscripcions_extra").upsert({ student_id: e.studentId, grup_id: e.grupId, dies: e.dies && e.dies.length ? e.dies : null });
-  if (error) throw new Error("No s'ha pogut desar el segon grup: " + error.message);
+  if (error) throw new Error("No s'ha pogut guardar el segon grup: " + error.message);
 }
 export async function deleteExtra(studentId, grupId) {
   const { error } = await supabase.from("inscripcions_extra").delete().eq("student_id", studentId).eq("grup_id", grupId);
@@ -198,13 +198,13 @@ export async function validarAssistencia(gid, dia, presents, absents) {
 /* ---------------- Grups (coordinació) ---------------- */
 export async function saveGroup(g) {
   const { error } = await supabase.from("groups").upsert(groupToRow(g));
-  if (error) throw new Error("No s'ha pogut desar el grup: " + error.message);
+  if (error) throw new Error("No s'ha pogut guardar el grup: " + error.message);
 }
 export async function saveGroups(list) {
   for (let i = 0; i < list.length; i += 500) {
     const chunk = list.slice(i, i + 500).map(groupToRow);
     const { error } = await supabase.from("groups").upsert(chunk);
-    if (error) throw new Error("No s'han pogut desar els grups: " + error.message);
+    if (error) throw new Error("No s'han pogut guardar els grups: " + error.message);
   }
 }
 

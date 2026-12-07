@@ -116,7 +116,7 @@ export function Login({ onLoggedIn }) {
                   </div>
                 </button>
               ))}
-              {list.filter((p) => p.rol === rol).length === 0 && <div style={{ color: "var(--muted)" }}>Encara no hi ha cap compte amb aquest perfil.</div>}
+              {list.filter((p) => p.rol === rol).length === 0 && <div style={{ color: "var(--muted)" }}>Encara no hi ha cap compte amb este perfil.</div>}
             </div>
           </>
         )}
@@ -200,7 +200,7 @@ export function ChangePasswordModal({ onClose }) {
             <ErrorBox>{err}</ErrorBox>
             <PasswordInput value={a} onChange={setA} placeholder="Codi nou (mínim 6 caràcters)" autoFocus />
             <PasswordInput value={b} onChange={setB} placeholder="Repeteix el codi nou" onEnter={save} />
-            <button className="sn-btn sn-btn-primary w-full justify-center" disabled={busy} onClick={save}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Desar</button>
+            <button className="sn-btn sn-btn-primary w-full justify-center" disabled={busy} onClick={save}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Guardar</button>
           </div>
         )}
       </div>
@@ -283,7 +283,7 @@ export function UsersPanel({ profiles, me, onChanged }) {
               {resetFor === p.id && (
                 <div className="flex gap-2" style={{ marginTop: 8 }}>
                   <input className="sn-input" value={resetCode} onChange={(e) => setResetCode(e.target.value)} placeholder="Codi nou" />
-                  <button className="sn-btn sn-btn-dark" disabled={busy || resetCode.length < 6} onClick={async () => { if (await run(() => adminUsers("reset", { id: p.id, password: resetCode }), `Codi nou de ${p.nom}: «${resetCode}». Passa-li'l; el podrà canviar en entrar.`)) setResetFor(null); }}>Desar</button>
+                  <button className="sn-btn sn-btn-dark" disabled={busy || resetCode.length < 6} onClick={async () => { if (await run(() => adminUsers("reset", { id: p.id, password: resetCode }), `Codi nou de ${p.nom}: «${resetCode}». Passa-li'l; el podrà canviar en entrar.`)) setResetFor(null); }}>Guardar</button>
                 </div>
               )}
             </div>

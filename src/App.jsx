@@ -118,7 +118,7 @@ const ITEMS = {
     { id: "NP005", d: `És capaç de realitzar patades de forma autònoma`, b: B },
     { id: "NP006", d: `Mobilitza els braços durant els exercicis a l'aigua`, b: B },
     { id: "NP007", d: `Es submergeix sense problemes`, b: N },
-    { id: "NP008", d: `És capaç de mantenir mínimament la flotació dorsal`, b: N },
+    { id: "NP008", d: `És capaç de mantindre mínimament la flotació dorsal`, b: N },
     { id: "NP009", d: `Gaudeix del treball a l'aigua`, b: N },
     { id: "NP010", d: `L'actitud del pare/mare és tranquil·la i participativa`, b: N },
     { id: "NP011", d: `La progressió durant el curs ha estat`, b: B },
@@ -132,13 +132,13 @@ const ITEMS = {
     { id: "NA006", d: `És capaç de realitzar patades de forma autònoma`, b: B },
     { id: "NA007", d: `Mobilitza els braços durant els exercicis a l'aigua`, b: B },
     { id: "NA008", d: `Es submergeix sense problemes`, b: N },
-    { id: "NA009", d: `És capaç de mantenir mínimament la flotació dorsal`, b: N },
+    { id: "NA009", d: `És capaç de mantindre mínimament la flotació dorsal`, b: N },
     { id: "NA010", d: `Gaudeix del treball a l'aigua`, b: N },
     { id: "NA011", d: `La progressió durant el curs ha estat`, b: B },
   ],
   "Infants Baix": [
     { id: "IB001", d: `Demostra actitud participativa`, b: N },
-    { id: "IB002", d: `És capaç de mantenir l'atenció durant tota la sessió`, b: N },
+    { id: "IB002", d: `És capaç de mantindre l'atenció durant tota la sessió`, b: N },
     { id: "IB003", d: `Manté una actitud relaxada a tots els exercicis`, b: N },
     { id: "IB004", d: `Manté una posició hidrodinàmica correcta`, b: N },
     { id: "IB005", d: `És capaç de realitzar patades de forma autònoma`, b: B },
@@ -148,14 +148,14 @@ const ITEMS = {
     { id: "IB009", d: `Controla la respiració estàtica`, b: B },
     { id: "IB010", d: `Controla la respiració dinàmica (clavar i traure el cap)`, b: N },
     { id: "IB011", d: `Es submergeix sense problemes`, b: N },
-    { id: "IB012", d: `És capaç de mantenir mínimament la flotació dorsal`, b: N },
+    { id: "IB012", d: `És capaç de mantindre mínimament la flotació dorsal`, b: N },
     { id: "IB013", d: `És capaç de nadar distàncies curtes sense material`, b: B },
     { id: "IB014", d: `Gaudeix del treball a l'aigua`, b: N },
     { id: "IB015", d: `La progressió durant el curs ha estat`, b: B },
   ],
   "Infants Mig-Alt": [
     { id: "IMA001", d: `Demostra actitud participativa`, b: N },
-    { id: "IMA002", d: `És capaç de mantenir l'atenció durant tota la sessió`, b: N },
+    { id: "IMA002", d: `És capaç de mantindre l'atenció durant tota la sessió`, b: N },
     { id: "IMA003", d: `Manté una actitud relaxada a tots els exercicis`, b: N },
     { id: "IMA004", d: `Manté una posició hidrodinàmica ventral`, b: B },
     { id: "IMA005", d: `Manté una posició hidrodinàmica dorsal`, b: B },
@@ -181,7 +181,7 @@ const ITEMS = {
     { id: "XIM005", d: `Respecta una bona posició hidrodinàmica`, b: B },
     { id: "XIM006", d: `Realitza una correcta batuda de cames`, b: N },
     { id: "XIM007", d: `Realitza un correcte moviment de braços`, b: N },
-    { id: "XIM008", d: `Al moviment de braços, aquests surten de l'aigua`, b: N },
+    { id: "XIM008", d: `Al moviment de braços, estos ixen de l'aigua`, b: N },
     { id: "XIM009", d: `Coordina els moviments de cames i braços`, b: B },
     { id: "XIM010", d: `Nada sense parar 25m`, b: B },
     { s: "Esquena" },
@@ -227,7 +227,7 @@ const ITEMS = {
 };
 const itemsOf = (lvl) => (ITEMS[lvl] || []).filter((x) => x.id);
 
-// Grups: es carreguen de Supabase en iniciar sessió (aquesta llista només és el valor inicial)
+// Grups: es carreguen de Supabase en iniciar sessió (esta llista només és el valor inicial)
 const GROUPS = [
   { id: 6252, nivell: "Infants Baix", dia: "Dilluns i dimecres", hora: "17:45h", monitor: "David" },
   { id: 6264, nivell: "Nadons Alt", dia: "Dilluns i dimecres", hora: "18:30h", monitor: "David" },
@@ -294,7 +294,7 @@ const STATUS_META = {
   pendent: { label: "Pendent", c: "#8a8472" },
   encurs: { label: "En curs", c: "#b07a12" },
   avaluat: { label: "Avaluat", c: "#2f6f9f" },
-  llest: { label: "Diploma llest", c: "#1f7a6f" },
+  llest: { label: "Diploma revisat", c: "#1f7a6f" },
   enviat: { label: "Enviat", c: "#07313A" },
 };
 function evaluationComplete(level, scores) {
@@ -627,11 +627,11 @@ export default function App() {
 }
 
 const SAVE_LABEL = {
-  saved: { t: "Desat", c: "#9fd8cc" },
-  pending: { t: "Desant…", c: "#cfe3df" },
-  saving: { t: "Desant…", c: "#cfe3df" },
+  saved: { t: "Guardat", c: "#9fd8cc" },
+  pending: { t: "Guardant…", c: "#cfe3df" },
+  saving: { t: "Guardant…", c: "#cfe3df" },
   retrying: { t: "Sense connexió, reintentant…", c: "#f6c544" },
-  error: { t: "No s'ha pogut desar", c: "#f6a37d" },
+  error: { t: "No s'ha pogut guardar", c: "#f6a37d" },
 };
 
 function AppConnected() {
@@ -700,8 +700,8 @@ function AppConnected() {
         setLoadErr(""); setReady(false);
         const p = await fetchMyProfile(uid);
         if (cancelled) return;
-        if (!p) { setLoadErr("Aquest compte no té perfil a AquaCurs. Demana-ho a coordinació."); return; }
-        if (!p.actiu) { setLoadErr("Aquest compte està desactivat."); return; }
+        if (!p) { setLoadErr("Este compte no té perfil a AquaCurs. Demana-ho a coordinació."); return; }
+        if (!p.actiu) { setLoadErr("Este compte està desactivat."); return; }
         syncRef.current = createSync({
           canManage: isCoordRole(p.rol) || p.rol === "recepcio",
           onStatus: setSaveStatus,
@@ -720,7 +720,7 @@ function AppConnected() {
     return () => { cancelled = true; };
   }, [uid, loadData]);
 
-  // Quan es torna a l'app, es recarrega (si no hi ha res pendent de desar) per a veure els canvis dels altres
+  // Quan es torna a l'app, es recarrega (si no hi ha res pendent de guardar) per a veure els canvis dels altres
   useEffect(() => {
     if (!ready || !me) return;
     const refresh = () => {
@@ -742,7 +742,7 @@ function AppConnected() {
     return () => { clearInterval(t); window.removeEventListener("focus", check); };
   }, [ready, me]);
 
-  // Avís si es tanca la pestanya amb canvis sense desar
+  // Avís si es tanca la pestanya amb canvis sense guardar
   useEffect(() => {
     const h = (e) => { if (syncRef.current && syncRef.current.pendingCount() > 0) { e.preventDefault(); e.returnValue = ""; } };
     window.addEventListener("beforeunload", h); return () => window.removeEventListener("beforeunload", h);
@@ -874,7 +874,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
   const myGroups = useMemo(() => isCoord ? GROUPS : GROUPS.filter((g) => isMonitorOf(g, monitor)), [isCoord, monitor]);
   const group = groupById(groupId);
   const groupStudents = useMemo(() => studentsOfGroup(students, groupId), [students, groupId]);
-  // Alumnes als quals aquest usuari posa les notes en aquest grup (per als diplomes)
+  // Alumnes als quals este usuari posa les notes en este grup (per als diplomes)
   const gradableStudents = useMemo(() => groupStudents.filter((s) => !s.extra && canGradeStudent(s, monitor, isCoord)), [groupStudents, monitor, isCoord]);
   const student = students.find((s) => s.id === studentId);
   const canGrade = !!student && canGradeStudent(student, monitor, isCoord);
@@ -1110,7 +1110,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
           )}
           {!canGrade && (
             <div style={{ background: "#E2A23A1c", border: "1px solid #E2A23A66", borderRadius: 10, padding: "9px 11px", fontSize: ".82rem", color: "#8a5a10", marginBottom: 12 }}>
-              Les notes d'aquest alumne les posa <b>{notesMonitorOf(student) || "un altre monitor"}</b>. Pots veure-les, però no canviar-les.
+              Les notes d'este alumne les posa <b>{notesMonitorOf(student) || "un altre monitor"}</b>. Pots veure-les, però no canviar-les.
             </div>
           )}
           {copiat && canGrade && (
@@ -1158,7 +1158,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
             </div>
             {showRec() && r.blockerFail && (
               <div style={{ background: "var(--coral)15", color: "var(--coral)", borderRadius: 10, padding: "9px 11px", fontSize: ".8rem", display: "flex", gap: 7, marginBottom: 12 }}>
-                <AlertTriangle size={16} className="shrink-0" /> Ha fallat un ítem bloquejant: no pot pujar tot i tenir bona mitjana.
+                <AlertTriangle size={16} className="shrink-0" /> Ha fallat un ítem bloquejant: no pot pujar tot i tindre bona mitjana.
               </div>
             )}
             {showRec() && (
@@ -1584,7 +1584,7 @@ function PrintBar({ onClose, count, onSend }) {
       <div className="flex items-center gap-2 sn-display" style={{ fontWeight: 700 }}><Award size={18} /> {count} {count === 1 ? "diploma" : "diplomes"}</div>
       <div className="flex gap-2 flex-wrap">
         {onSend && count > 0 && <button className="sn-btn" style={{ background: "#fff", color: "var(--deep)" }} onClick={onSend}><Mail size={16} /> Enviar per correu</button>}
-        <button className="sn-btn sn-btn-primary" onClick={() => window.print()}><Printer size={16} /> Imprimir / Desar PDF</button>
+        <button className="sn-btn sn-btn-primary" onClick={() => window.print()}><Printer size={16} /> Imprimir / Guardar PDF</button>
         <button className="sn-btn" style={{ background: "#ffffff22", color: "#fff" }} onClick={onClose}><X size={16} /></button>
       </div>
     </div>
@@ -1636,19 +1636,19 @@ function DiplomaModal({ students, level, group, scoresFor, overrideFor, commentF
         {entries.length > 0 && (
           <div className="no-print flex items-center justify-between flex-wrap gap-2" style={{ background: "var(--surface)", padding: "10px 16px", fontSize: ".82rem" }}>
             <div style={{ color: "var(--muted)" }}>
-              <b style={{ color: "var(--deep)" }}>{readyN}</b> llest{readyN === 1 ? "" : "s"} per a coordinació · <b style={{ color: "var(--deep)" }}>{sentN}</b> enviat{sentN === 1 ? "" : "s"}
+              <b style={{ color: "var(--deep)" }}>{readyN}</b> revisat{readyN === 1 ? "" : "s"} per a coordinació · <b style={{ color: "var(--deep)" }}>{sentN}</b> enviat{sentN === 1 ? "" : "s"}
               {incomplete > 0 && <> · <span style={{ color: "var(--coral)" }}>{incomplete} amb l'avaluació incompleta</span></>}
             </div>
             {markable.length > 0 && (
               <button className="sn-btn sn-btn-dark" style={{ padding: ".5rem .8rem", fontSize: ".82rem" }} onClick={() => actions.setReady(markable.map((e) => e.student.id), true)}>
-                <Check size={15} /> {multi ? `Marcar ${markable.length} com a llestos` : "Marcar com a llest"}
+                <Check size={15} /> {multi ? `Marcar ${markable.length} com a revisats` : "Marcar com a revisat"}
               </button>
             )}
           </div>
         )}
 
         <div id="print-area" style={{ background: "#fff", borderRadius: "0 0 14px 14px", padding: 16, display: "grid", gap: 16 }}>
-          {list.length === 0 && <div style={{ padding: 30, textAlign: "center", color: "var(--muted)" }}>Cap alumne d'aquest grup té encara cap ítem puntuat.</div>}
+          {list.length === 0 && <div style={{ padding: 30, textAlign: "center", color: "var(--muted)" }}>Cap alumne d'este grup té encara cap ítem puntuat.</div>}
           {entries.map((e) => {
             const st = e.sentAt ? "enviat" : e.ready ? "llest" : e.complete ? "avaluat" : "encurs";
             return (
@@ -1660,7 +1660,7 @@ function DiplomaModal({ students, level, group, scoresFor, overrideFor, commentF
                       <StatusPill st={st} />
                       {e.complete && !e.sentAt && (
                         <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .6rem", fontSize: ".74rem" }} onClick={() => actions.setReady([e.student.id], !e.ready)}>
-                          {e.ready ? "Desmarcar" : "Marcar llest"}
+                          {e.ready ? "Desmarcar" : "Marcar revisat"}
                         </button>
                       )}
                     </div>
@@ -1686,7 +1686,7 @@ function SingleDiplomaButton({ student, level, group, scores, recOverride, comme
       <button className="sn-btn sn-btn-primary w-full justify-center" style={{ opacity: has ? 1 : .5 }} disabled={!has} onClick={() => setOpen(true)}><Award size={17} /> Revisar diploma</button>
       {complete && !e.sentAt && (
         <button className="sn-btn sn-btn-ghost w-full justify-center" style={{ marginTop: 8 }} onClick={() => actions.setReady([student.id], !e.ready)}>
-          {e.ready ? <><X size={16} /> Desmarcar diploma llest</> : <><Check size={16} /> Marcar diploma com a llest</>}
+          {e.ready ? <><X size={16} /> Desmarcar diploma revisat</> : <><Check size={16} /> Marcar diploma com a revisat</>}
         </button>
       )}
       {e.sentAt && <div style={{ fontSize: ".78rem", color: "var(--muted)", marginTop: 8, textAlign: "center" }}>Diploma enviat el {new Date(e.sentAt).toLocaleDateString("ca-ES")} a {e.sentTo}</div>}
@@ -1766,9 +1766,9 @@ function SendDiplomasPanel({ entries, level, group, onSent, onClose }) {
     if (st?.s === "error") return pill("#f08a5d22", "var(--coral)", <><AlertTriangle size={12} /> Error</>, st.m);
     if (!r.valid) return pill("#f08a5d22", "var(--coral)", "Sense email");
     if (r.sentAt) return pill("var(--surface)", "var(--muted)", `Enviat ${new Date(r.sentAt).toLocaleDateString("ca-ES")}`);
-    if (r.ready) return pill("#2a9d8f22", "#1f7a6f", "Llest");
+    if (r.ready) return pill("#2a9d8f22", "#1f7a6f", "Revisat");
     if (!r.complete) return pill("#f08a5d22", "var(--coral)", "Incomplet");
-    return pill("var(--surface)", "var(--muted)", "No marcat llest");
+    return pill("var(--surface)", "var(--muted)", "Sense revisar");
   };
 
   return (
@@ -1779,7 +1779,7 @@ function SendDiplomasPanel({ entries, level, group, onSent, onClose }) {
           <button className="sn-btn sn-btn-ghost" style={{ padding: ".4rem .55rem", opacity: running ? .4 : 1 }} disabled={running} onClick={onClose}><X size={16} /></button>
         </div>
         <div style={{ fontSize: ".82rem", color: "var(--muted)", marginBottom: 14 }}>
-          {group.nivell} · {group.dia} {group.hora} · {monitorOf(group)}. S'envien els diplomes marcats com a llestos pel monitor, en PDF, a l'email de contacte de cada alumne.
+          {group.nivell} · {group.dia} {group.hora} · {monitorOf(group)}. S'envien els diplomes que el monitor ha marcat com a revisats, en PDF, a l'email de contacte de cada alumne.
         </div>
 
         {fatal && <div style={{ background: "#f08a5d1a", color: "var(--coral)", borderRadius: 10, padding: "10px 12px", fontSize: ".82rem", marginBottom: 12 }}>{fatal}</div>}
@@ -1802,7 +1802,7 @@ function SendDiplomasPanel({ entries, level, group, onSent, onClose }) {
           {notReady > 0 && (
             <label className="flex items-center gap-2" style={{ cursor: "pointer" }}>
               <input type="checkbox" checked={includeNotReady} disabled={running} onChange={(e) => setIncludeNotReady(e.target.checked)} />
-              Incloure els {notReady} avaluats que el monitor encara no ha marcat com a llestos
+              Incloure els {notReady} avaluats que el monitor encara no ha marcat com a revisats
             </label>
           )}
           {already > 0 && (
@@ -1845,7 +1845,7 @@ const FILTERS = [
   { id: "tots", label: "Tots", test: () => true },
   { id: "pend", label: "Sense avaluar", test: (st) => st === "pendent" || st === "encurs" },
   { id: "aval", label: "Avaluats", test: (st) => st === "avaluat" },
-  { id: "llest", label: "Diploma llest", test: (st) => st === "llest" },
+  { id: "llest", label: "Diploma revisat", test: (st) => st === "llest" },
   { id: "env", label: "Enviats", test: (st) => st === "enviat" },
 ];
 
@@ -1893,12 +1893,12 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
   return (
     <div>
       <h2 className="sn-display" style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: 4 }}>Seguiment per monitor</h2>
-      <p style={{ color: "var(--muted)", marginBottom: 16 }}>Alumnes de cada monitor, qui està avaluat i quins diplomes estan llestos per a enviar.</p>
+      <p style={{ color: "var(--muted)", marginBottom: 16 }}>Alumnes de cada monitor, qui està avaluat i quins diplomes estan revisats i a punt per a enviar.</p>
 
       <div className="grid gap-3 mb-4" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))" }}>
         <Stat label="Alumnes" value={T.total} />
         <Stat label="Avaluats" value={evaluated(T)} c="#2f6f9f" />
-        <Stat label="Diplomes llestos" value={T.llest} c="#1f7a6f" />
+        <Stat label="Diplomes revisats" value={T.llest} c="#1f7a6f" />
         <Stat label="Enviats" value={T.enviat} />
       </div>
 
@@ -1962,7 +1962,7 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
                     </div>
                     <div className="flex gap-3 flex-wrap" style={{ fontSize: ".76rem", color: "var(--muted)" }}>
                       <span><b style={{ color: "#2f6f9f" }}>{evaluated(c)}</b>/{c.total} avaluats</span>
-                      <span><b style={{ color: "#1f7a6f" }}>{c.llest}</b> llestos</span>
+                      <span><b style={{ color: "#1f7a6f" }}>{c.llest}</b> revisats</span>
                       <span><b style={{ color: "var(--deep)" }}>{c.enviat}</b> enviats</span>
                       {c.pendent + c.encurs > 0 && <span style={{ color: "var(--coral)" }}>{c.pendent + c.encurs} sense avaluar</span>}
                     </div>
@@ -1978,10 +1978,10 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
                     <div className="flex items-center justify-between gap-2 flex-wrap" style={{ padding: "10px 16px", background: "var(--surface)" }}>
                       <div style={{ fontSize: ".82rem" }}><b>{g.nivell}</b> <span style={{ color: "var(--muted)" }}>· {g.dia} {g.hora}</span></div>
                       <button className="sn-btn sn-btn-dark" style={{ padding: ".4rem .7rem", fontSize: ".76rem" }} onClick={() => setDiplomaGroup(g.id)}>
-                        <Award size={14} /> Diplomes{readyHere ? ` (${readyHere} llestos)` : ""}
+                        <Award size={14} /> Diplomes{readyHere ? ` (${readyHere} revisats)` : ""}
                       </button>
                     </div>
-                    {shown.length === 0 && <div style={{ padding: "10px 16px", fontSize: ".8rem", color: "var(--muted)" }}>Cap alumne amb aquest filtre.</div>}
+                    {shown.length === 0 && <div style={{ padding: "10px 16px", fontSize: ".8rem", color: "var(--muted)" }}>Cap alumne amb este filtre.</div>}
                     {shown.map(({ s, st }) => (
                       <div key={s.id} className="flex items-center justify-between gap-2" style={{ padding: "8px 16px", borderTop: "1px solid var(--surface)" }}>
                         <div style={{ minWidth: 0 }}>
@@ -2386,7 +2386,7 @@ function Rutines() {
                   <ul style={{ margin: 0, paddingLeft: 18, fontSize: ".84rem", color: "#6b5318" }}>{routine.avisos.map((a, i) => <li key={i} style={{ marginBottom: 3 }}>{a}</li>)}</ul>
                 </div>
               )}
-              <p style={{ fontSize: ".72rem", color: "var(--muted)", marginTop: 12 }}>Aquesta rutina és orientativa i no substitueix l'assessorament d'un professional. Si tens lesions, consulta un metge o fisioterapeuta abans de començar.</p>
+              <p style={{ fontSize: ".72rem", color: "var(--muted)", marginTop: 12 }}>Esta rutina és orientativa i no substitueix l'assessorament d'un professional. Si tens lesions, consulta un metge o fisioterapeuta abans de començar.</p>
             </div>
           )}
         </div>
@@ -2503,7 +2503,7 @@ function Dades({ students, setStudents, setEvals, onGroupSaved }) {
           <div className="sn-display" style={{ fontWeight: 700 }}>Alumnes ({students.length})</div>
           <div className="flex items-center gap-2" style={{ background: "var(--surface)", borderRadius: 10, padding: "6px 10px" }}>
             <Search size={15} color="var(--muted)" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nom o número" style={{ border: "none", background: "transparent", outline: "none", fontSize: ".88rem", width: 180 }} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca per nom o número" style={{ border: "none", background: "transparent", outline: "none", fontSize: ".88rem", width: 180 }} />
           </div>
         </div>
         <div style={{ maxHeight: 400, overflow: "auto" }}>
@@ -2619,11 +2619,11 @@ function StudentForm({ initial, students, onSave, onCancel, title, saveLabel }) 
       {age != null && <div style={{ fontSize: ".76rem", color: "var(--muted)", marginTop: 4 }}>Edat a l'1 d'octubre (inici dels cursos): <b style={{ color: "var(--deep)" }}>{ageLabel(f.naixement)}</b></div>}
       {g && ageWarning(f.naixement, g.nivell) && <div style={{ color: "#8a5a10", background: "#E2A23A1c", borderRadius: 8, padding: "6px 9px", fontSize: ".8rem", marginTop: 6 }}><AlertTriangle size={13} style={{ display: "inline", marginRight: 4 }} />{ageWarning(f.naixement, g.nivell)} Es pot inscriure igualment si és una excepció.</div>}
       {dup && <div style={{ color: "var(--coral)", fontSize: ".8rem", marginTop: 8 }}>Ja hi ha un alumne amb el codi {f.codi}: {dup.nom} ({numGrup(groupById(dup.grupId)) || "sense grup"}). No es pot crear una segona fitxa.</div>}
-      {!dup && sameName && <div style={{ color: "#8a5a10", fontSize: ".8rem", marginTop: 8 }}>Compte: ja hi ha un alumne amb aquest nom ({numGrup(groupById(sameName.grupId)) || "sense grup"}). Comprova que no siga el mateix.</div>}
+      {!dup && sameName && <div style={{ color: "#8a5a10", fontSize: ".8rem", marginTop: 8 }}>Compte: ja hi ha un alumne amb este nom ({numGrup(groupById(sameName.grupId)) || "sense grup"}). Comprova que no siga el mateix.</div>}
       {!emailOk && <div style={{ color: "var(--coral)", fontSize: ".8rem", marginTop: 8 }}>El correu no té un format vàlid.</div>}
       {full && <div style={{ color: "var(--coral)", fontSize: ".8rem", marginTop: 8 }}>El grup està ple algun dels dies triats. Pots apuntar-lo igualment o posar-lo a la llista d'espera.</div>}
       <div className="flex gap-2 flex-wrap" style={{ marginTop: 12 }}>
-        <button className="sn-btn sn-btn-primary" disabled={!valid} style={{ opacity: valid ? 1 : .5 }} onClick={() => onSave(f, false)}><Check size={16} /> {saveLabel || "Desar"}</button>
+        <button className="sn-btn sn-btn-primary" disabled={!valid} style={{ opacity: valid ? 1 : .5 }} onClick={() => onSave(f, false)}><Check size={16} /> {saveLabel || "Guardar"}</button>
         {isNew && <button className="sn-btn sn-btn-ghost" disabled={f.nom.trim().length < 3} onClick={() => onSave(f, true)}>A la llista d'espera</button>}
         <button className="sn-btn sn-btn-ghost" onClick={onCancel}>Cancel·lar</button>
       </div>
@@ -2660,7 +2660,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
     const data = { nom: f.nom.trim(), email: (f.email || "").trim(), naixement: f.naixement || "", grupId: f.grupId, dies: f.dies && f.dies.length ? f.dies : null, observacions: (f.observacions || "").trim() };
     if (form.mode === "edit") {
       setStudents((prev) => prev.map((s) => (s.id === form.initial.id ? { ...s, ...data } : s)));
-      flash("ok", `Canvis desats: ${data.nom}.`);
+      flash("ok", `Canvis guardats: ${data.nom}.`);
     } else {
       const id = f.codi && /^\d+$/.test(String(f.codi).trim()) ? +String(f.codi).trim() : -Date.now();
       setStudents((prev) => [...prev, { id, ...data }]);
@@ -2672,7 +2672,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
   };
   const doMove = () => {
     const { sid, grupId, dies } = moveFor; const s = students.find((x) => x.id === sid);
-    // Si el nou grup és un dels seus grups extra, aquest es lleva (ja no cal)
+    // Si el nou grup és un dels seus grups extra, este es lleva (ja no cal)
     const ex = EXTRAS.find((e) => e.studentId === sid && e.grupId === grupId);
     if (ex) { deleteExtra(sid, grupId).then(() => { EXTRAS.splice(EXTRAS.indexOf(ex), 1); bump(); }).catch((e) => flash("err", e.message)); }
     setStudents((prev) => prev.map((x) => (x.id === sid ? { ...x, grupId, dies: dies && dies.length ? dies : null, monitorNotes: null } : x)));
@@ -2709,7 +2709,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
         <button className="sn-btn sn-btn-dark" onClick={() => { setForm({ mode: "new", initial: { grupId: gid || null } }); window.scrollTo({ top: 0, behavior: "smooth" }); }}><User size={16} /> Nou alumne</button>
       </div>
       {msg && <div className="sn-card mb-3" style={{ padding: "10px 14px", fontSize: ".86rem", background: msg.t === "ok" ? "#2a9d8f14" : "#f08a5d14", color: msg.t === "ok" ? "#0a6e5c" : "var(--coral)" }}>{msg.m}</div>}
-      {form && <StudentForm key={form.mode + (form.initial?.id || "") + (form.fromEspera || "")} initial={form.initial} students={students} title={form.mode === "edit" ? `Editar ${form.initial.nom}` : "Nou alumne"} saveLabel={form.mode === "edit" ? "Desar canvis" : "Inscriure"} onSave={saveStudent} onCancel={() => setForm(null)} />}
+      {form && <StudentForm key={form.mode + (form.initial?.id || "") + (form.fromEspera || "")} initial={form.initial} students={students} title={form.mode === "edit" ? `Editar ${form.initial.nom}` : "Nou alumne"} saveLabel={form.mode === "edit" ? "Guardar canvis" : "Inscriure"} onSave={saveStudent} onCancel={() => setForm(null)} />}
 
       <div className="flex items-center gap-2 mb-3" style={{ position: "relative" }}>
         <Search size={16} style={{ position: "absolute", left: 12, color: "var(--muted)" }} />
@@ -2764,7 +2764,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
                 <button className="sn-btn sn-btn-ghost" style={{ padding: ".4rem .6rem" }} onClick={() => setGid(null)}><X size={15} /></button>
               </div>
               <div className="flex items-center gap-2 flex-wrap" style={{ marginTop: 8, fontSize: ".78rem", color: "var(--muted)" }}>Places: <CapBadges students={students} g={g} /> <span>(màx. {groupCap(g)} per dia)</span></div>
-              <button className="sn-btn sn-btn-primary" style={{ marginTop: 10, padding: ".5rem .9rem", fontSize: ".84rem" }} onClick={() => { setForm({ mode: "new", initial: { grupId: g.id } }); window.scrollTo({ top: 0, behavior: "smooth" }); }}><User size={15} /> Inscriure en aquest grup</button>
+              <button className="sn-btn sn-btn-primary" style={{ marginTop: 10, padding: ".5rem .9rem", fontSize: ".84rem" }} onClick={() => { setForm({ mode: "new", initial: { grupId: g.id } }); window.scrollTo({ top: 0, behavior: "smooth" }); }}><User size={15} /> Inscriure en este grup</button>
             </div>
             <div className="sn-card sn-shadow" style={{ background: "#fff", overflow: "hidden" }}>
               {studentsOfGroup(students, g.id).map((s, i) => (
@@ -2788,7 +2788,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
                       <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem" }} onClick={() => setExtraFor({ sid: s.id, grupId: null, dies: null })}>Afegir 2n grup</button>
                       <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem", color: s.baixa ? "var(--deep)" : "var(--coral)" }} onClick={() => toggleBaixa(s)}>{s.baixa ? "Llevar la baixa" : "Marcar baixa"}</button>
                     </>}
-                    {s.extra && <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem" }} onClick={() => removeExtra(s.id, g.id)}>Llevar d'aquest grup</button>}
+                    {s.extra && <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem" }} onClick={() => removeExtra(s.id, g.id)}>Llevar d'este grup</button>}
                   </div>
                   {moveFor && moveFor.sid === s.id && !s.extra && (
                     <div style={{ background: "var(--surface)", borderRadius: 10, padding: 10, marginTop: 8 }}>
@@ -2806,7 +2806,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
                   )}
                   {extraFor && extraFor.sid === s.id && !s.extra && (
                     <div style={{ background: "var(--surface)", borderRadius: 10, padding: 10, marginTop: 8 }}>
-                      <div style={{ fontSize: ".8rem", fontWeight: 600, marginBottom: 6 }}>Segon grup per a {s.nom.split(" ")[0]} (sortirà a la llista, però les notes les posa el grup principal)</div>
+                      <div style={{ fontSize: ".8rem", fontWeight: 600, marginBottom: 6 }}>Segon grup per a {s.nom.split(" ")[0]} (eixirà a la llista, però les notes les posa el grup principal)</div>
                       <GroupPicker value={extraFor.grupId} onChange={(v) => setExtraFor((p) => ({ ...p, grupId: v, dies: null }))} students={students} exclude={g.id} />
                       {groupById(extraFor.grupId) && <div style={{ marginTop: 6 }}><DiesSelect g={groupById(extraFor.grupId)} value={extraFor.dies} onChange={(v) => setExtraFor((p) => ({ ...p, dies: v }))} /></div>}
                       <div className="flex gap-2" style={{ marginTop: 8 }}>
@@ -2934,7 +2934,7 @@ function Calendari({ me, isCoord }) {
           <div className="sn-card sn-shadow" style={{ background: "#fff", overflow: "hidden" }}>
             <div style={{ padding: "10px 14px", background: "var(--surface)", fontWeight: 700, fontSize: ".9rem" }}>{fmtLlarg(day)}{day === FESTA_CLOENDA ? " · festa de cloenda" : ""}</div>
             {estatInstalacio(day) && <div style={{ padding: "8px 14px", fontSize: ".82rem", fontWeight: 600, color: estatInstalacio(day).c, background: estatInstalacio(day).c + "14", borderTop: "1px solid var(--line)" }}>{estatInstalacio(day).label}</div>}
-            {dayGroups.length === 0 && <div style={{ padding: 16, color: "var(--muted)", fontSize: ".86rem" }}>{groupsOnDay(day).length ? "Aquest dia no tens cap grup." : "No hi ha cursos de natació aquest dia."}</div>}
+            {dayGroups.length === 0 && <div style={{ padding: 16, color: "var(--muted)", fontSize: ".86rem" }}>{groupsOnDay(day).length ? "Este dia no tens cap grup." : "No hi ha cursos de natació este dia."}</div>}
             {dayGroups.map((g) => {
               const st = statusOf(g, day);
               return (
@@ -3002,14 +3002,14 @@ function PassarLlista({ g, iso, me, isCoord, session, onClose }) {
         <div className="sn-display" style={{ fontWeight: 800, fontSize: "1.15rem" }}>{g.nivell} · {g.horaInici || g.hora}</div>
         <div style={{ fontSize: ".8rem", color: "var(--muted)" }}>{fmtLlarg(iso)} · {numGrup(g)} · {groupMonitors(g).join(" i ")}</div>
         {session && <div style={{ fontSize: ".8rem", color: "var(--puja)", marginTop: 6 }}><Check size={13} style={{ display: "inline" }} /> Validada per {session.validat_per} el {fmtDate(session.validat_at)}{session.corregit_per ? ` · corregida per ${session.corregit_per} el ${fmtDate(session.corregit_at)}` : ""}</div>}
-        {future && <div style={{ fontSize: ".8rem", color: "var(--muted)", marginTop: 6 }}>Aquesta classe encara no s'ha fet: es podrà passar llista el mateix dia.</div>}
+        {future && <div style={{ fontSize: ".8rem", color: "var(--muted)", marginTop: 6 }}>Esta classe encara no s'ha fet: es podrà passar llista el mateix dia.</div>}
         {!isMonitorOf(g, me.nom) && !isCoord && !session && !future && <div style={{ fontSize: ".8rem", color: "#8a5a10", marginTop: 6 }}>No és un grup teu: passa llista només si avui el cobreixes tu. Quedarà registrat amb el teu nom.</div>}
       </div>
       <SessioDelDia appLevel={g.nivell} numero={sessioDelDia(g, iso)} />
       {err && <div style={{ color: "var(--coral)", fontSize: ".84rem", marginBottom: 10 }}>{err}</div>}
       <div className="sn-card sn-shadow" style={{ background: "#fff", overflow: "hidden" }}>
         {list === null && <div style={{ padding: 16, color: "var(--muted)" }}><Loader2 size={15} className="animate-spin" style={{ display: "inline", marginRight: 6 }} />Carregant la llista…</div>}
-        {list && list.length === 0 && <div style={{ padding: 16, color: "var(--muted)" }}>No hi ha alumnes per a aquest dia.</div>}
+        {list && list.length === 0 && <div style={{ padding: 16, color: "var(--muted)" }}>No hi ha alumnes per a este dia.</div>}
         {list && list.map((s, i) => {
           const on = !!present[s.id];
           return (
@@ -3033,7 +3033,7 @@ function PassarLlista({ g, iso, me, isCoord, session, onClose }) {
           <div style={{ fontSize: ".86rem", color: "var(--muted)" }}><b style={{ color: "var(--deep)" }}>{nPres}</b> de {list.length} han vingut</div>
           <div className="flex gap-2">
             {editing && canEdit && <button className="sn-btn sn-btn-ghost" onClick={allOn}>Marcar tots</button>}
-            {editing && canEdit && <button className="sn-btn sn-btn-primary" disabled={busy} onClick={validar}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {session ? "Desar la correcció" : "Validar l'assistència"}</button>}
+            {editing && canEdit && <button className="sn-btn sn-btn-primary" disabled={busy} onClick={validar}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {session ? "Guardar la correcció" : "Validar l'assistència"}</button>}
             {!editing && session && isCoord && <button className="sn-btn sn-btn-ghost" onClick={() => setEditing(true)}>Corregir</button>}
           </div>
         </div>
@@ -3145,7 +3145,7 @@ function TrimestreBar({ students, evals }) {
       </div>
       {want && (
         <div style={{ marginTop: 10, fontSize: ".83rem", background: "#E2A23A14", borderRadius: 8, padding: "9px 11px" }}>
-          Passar al <b>{TRIM_NOM[want]}</b>? Tots els monitors posaran les notes d'aquest trimestre.
+          Passar al <b>{TRIM_NOM[want]}</b>? Tots els monitors posaran les notes d'este trimestre.
           {want > TRIMESTRE && " Els apareixeran ja posades les notes de l'anterior perquè només canvien el que calga."}
           {want < TRIMESTRE && " Tornaràs a veure les notes que ja hi havia d'aquell trimestre."}
           {" "}Els diplomes ja enviats no canvien.
