@@ -1104,7 +1104,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
               ) : !student.monitorNotes ? (
                 <button className="sn-btn sn-btn-dark" style={{ padding: ".4rem .7rem", fontSize: ".8rem" }} onClick={() => setNotesMonitor(student.id, monitor)}><Check size={14} /> Li pose jo les notes</button>
               ) : student.monitorNotes === monitor ? (
-                <button className="sn-btn sn-btn-ghost" style={{ padding: ".4rem .7rem", fontSize: ".8rem" }} onClick={() => setNotesMonitor(student.id, null)}>Deixar aquest alumne</button>
+                <button className="sn-btn sn-btn-ghost" style={{ padding: ".4rem .7rem", fontSize: ".8rem" }} onClick={() => setNotesMonitor(student.id, null)}>Ja no li pose jo les notes</button>
               ) : null}
             </div>
           )}
