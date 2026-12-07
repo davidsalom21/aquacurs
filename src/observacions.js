@@ -160,6 +160,11 @@ const PROG_BONA = [
   "Ha millorat moltíssim des del principi.",
 ];
 
+const MILLORES = [
+  "Respecte al trimestre anterior, ha millorat {L}.",
+  "Des del trimestre passat ha fet un bon salt en {L}.",
+  "Ha millorat clarament {L} respecte al trimestre anterior.",
+];
 const MAX = 360; // caràcters: el diploma admet unes 5 línies
 
 /**
@@ -219,8 +224,13 @@ export function generarObservacions(level, scores, items, opts = {}) {
   if (!nomOk) ob = ob.replace("El treball de L'alumne", "El seu treball").replace("Bon trimestre de L'alumne", "Bon trimestre");
   frases.push({ t: cap(ob), p: 0 });
 
+  // Comparació amb el trimestre anterior (2n i 3r trimestre)
+  const millors = opts.prev ? uniq(shuffle(r, [...tec, ...act].filter((e) => e.sk.n && opts.prev[e.it.id] != null && e.n > opts.prev[e.it.id])), (e) => e.sk.n + e.sec) : [];
+  if (millors.length) frases.push({ t: pick(r, MILLORES).replace("{L}", llista(nfLlista(millors.slice(0, 3)).slice(0, 2))), p: 1 });
+  const pForts = millors.length ? 2 : 1;
+
   if (forts4.length) {
-    frases.push({ t: pick(r, FORTS).replace("{L}", llista(forts4.slice(0, 2).map(vf))), p: 1 });
+    frases.push({ t: pick(r, FORTS).replace("{L}", llista(forts4.slice(0, 2).map(vf))), p: pForts });
   } else if (forts3.length && band !== "D") {
     frases.push({ t: pick(r, FORTS_3).replace("{L}", llista(forts3.slice(0, 2).map(vf))), p: 2 });
   } else if (forts3.length) {

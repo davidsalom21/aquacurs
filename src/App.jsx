@@ -1,15 +1,16 @@
 import { generarObservacions } from "./observacions.js";
+import Historic from "./historic.jsx";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   Waves, Users, ClipboardList, BarChart3, Dumbbell, Database, ChevronRight,
   ChevronLeft, Printer, Check, Award, AlertTriangle, ArrowUpRight, Minus,
   RotateCcw, Upload, Download, Search, X, Loader2, FileSpreadsheet, Sparkles,
-  Calendar, Clock, User, Mail, Send, Trash2, UserMinus, KeyRound, LogOut, BookOpen, Shuffle
+  Calendar, Clock, User, Mail, Send, Trash2, UserMinus, KeyRound, LogOut, BookOpen, Shuffle, History
 } from "lucide-react";
 import {
   waitForPaint, diplomaElementToPdfBase64, sendDiplomaEmail, EMAIL_RE
 } from "./diplomaPdf.js";
-import { supabase, supabaseConfigured, fetchAll, fetchMyProfile, createSync, signOut, getAccessToken, evalKey, SEASON, countNoLlegits,
+import { supabase, supabaseConfigured, fetchAll, fetchMyProfile, createSync, signOut, getAccessToken, evalKey, SEASON, countNoLlegits, TRIMESTRE, PREV_EVALS, setTrimestreActiu, cercaHistoric, fetchHistoric, tancarTemporada,
   saveExtra, deleteExtra, fetchEspera, addEspera, deleteEspera,
   fetchLlistaGrup, fetchSessions, fetchAssistencia, validarAssistencia } from "./db.js";
 import { hasSession, comesOn, isoOf, todayIso, FESTA_CLOENDA, estatInstalacio, sessioDelDia } from "./calendari.js";
@@ -95,7 +96,9 @@ const CSS = `
 /* ============================ DADES / CONFIG ============================ */
 // Notes trimestrals: no es mostra cap nivell recomanat (ni PUJA/MANTÉ/REFORÇ) fins a l'últim trimestre.
 // Per a tornar-ho a activar al final de curs, posa-ho a true.
-export const SHOW_RECOMMENDATION = false;
+// El canvi de nivell (PUJA/MANTÉ/REFORÇ) només es mostra al 3r trimestre
+const showRec = () => TRIMESTRE === 3;
+export const TRIM_NOM = { 1: "1r trimestre", 2: "2n trimestre", 3: "3r trimestre" };
 
 const CFG = { ESCALA_MIN: 1, ESCALA_MAX: 4, NOTA_MIN: 3, PCT_PUJA: 0.75, PCT_MANTE: 0.5 };
 
@@ -300,7 +303,7 @@ function evaluationComplete(level, scores) {
 }
 function studentStatus(student, evals) {
   const g = groupById(student.grupId); const e = evals[evKey(student.id)];
-  if (!g || !e) return "pendent";
+  if (!g || !e || e.copiat) return "pendent";
   if (e.sentAt) return "enviat";
   if (e.ready) return "llest";
   const r = computeResult(g.nivell, e.scores || {});
@@ -479,7 +482,8 @@ function finalRecommendation(level, scores, age, override) {
 // Ara el text el genera src/observacions.js (més variat i amb el nom de l'alumne)
 function autoComment(level, scores, student, variant = 0) {
   const nom = student && student.nom ? student.nom.trim().split(/\s+/)[0] : "";
-  return generarObservacions(level, scores, ITEMS[level] || [], { nom, seed: student ? student.id : "", variant });
+  const prev = student && PREV_EVALS[student.id] ? PREV_EVALS[student.id].scores : null;
+  return generarObservacions(level, scores, ITEMS[level] || [], { nom, seed: student ? student.id : "", variant, prev });
 }
 
 const RESULT_META = {
@@ -613,7 +617,7 @@ const ROLES = {
   monitor: { label: "Monitor/a", icon: User, desc: "Avalua els teus grups i genera els diplomes.", tabs: ["cal", "aval", "meto", "msg"], defaultTab: "cal" },
   coord_nat: { label: "Coordinació de natació", icon: Users, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies.", tabs: ["notes", "asis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
   coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Visió global del centre i totes les activitats. També pot enviar els diplomes.", tabs: ["notes", "asis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
-  recepcio: { label: "Recepció", icon: Users, desc: "Inscriu alumnes, canvia'ls de grup i gestiona la llista d'espera.", tabs: ["recep", "msg"], defaultTab: "recep" },
+  recepcio: { label: "Recepció", icon: Users, desc: "Inscriu alumnes, canvia'ls de grup i gestiona la llista d'espera.", tabs: ["recep", "hist", "msg"], defaultTab: "recep" },
 };
 
 /* ============================ APP ============================ */
@@ -763,6 +767,7 @@ function AppConnected() {
     { id: "dades", label: "Dades", icon: Database },
     { id: "usu", label: "Usuaris", icon: KeyRound },
     { id: "recep", label: "Recepció", icon: Users },
+    { id: "hist", label: "Històric", icon: History },
     { id: "cal", label: "Calendari", icon: Calendar },
     { id: "meto", label: "Metodologia", icon: BookOpen },
     { id: "msg", label: "Missatges", icon: Mail },
@@ -843,6 +848,7 @@ function AppConnected() {
         {activeTab === "msg" && <Missatges me={me} onUnreadChange={setUnread} />}
         {activeTab === "meto" && <Metodologia defaultLevel={(GROUPS.find((g) => isMonitorOf(g, me.nom)) || {}).nivell} />}
         {activeTab === "asis" && <Calendari me={me} isCoord />}
+        {activeTab === "hist" && <Historic students={students} groupById={groupById} groupMonitors={groupMonitors} extras={EXTRAS} />}
         {activeTab === "recep" && <Recepcio students={students} setStudents={setStudents} me={me} isCoord={isCoordRole(role)} bump={() => setGroupsVer((v) => v + 1)} />}
       </main>
       {showPw && <ChangePasswordModal onClose={() => setShowPw(false)} />}
@@ -880,7 +886,8 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
     setEvals((prev) => {
       const cur = prev[key]?.scores || {};
       const next = { ...cur, [itemId]: val };
-      return { ...prev, [key]: { ...(prev[key] || {}), scores: next, monitor: prev[key]?.monitor || gm } };
+      const { copiat, ...base } = prev[key] || {};
+      return { ...prev, [key]: { ...base, scores: next, monitor: base.monitor || gm } };
     });
   };
   const scoresFor = (sid) => evals[`${SEASON}:${sid}`]?.scores || {};
@@ -889,17 +896,23 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
     const key = `${SEASON}:${sid}`;
     const gm = notesMonitorOf(students.find((s) => s.id === sid)) || monitor;
     setEvals((prev) => {
-      const cur = prev[key] || { scores: {}, monitor: gm };
+      const { copiat, ...cur } = prev[key] || { scores: {}, monitor: gm };
       return { ...prev, [key]: { ...cur, override: lvl } };
     });
   };
   const commentFor = (sid) => { const e = evals[`${SEASON}:${sid}`]; return e && "comment" in e ? e.comment : null; };
+  const copiatFor = (sid) => evals[`${SEASON}:${sid}`]?.copiat || null;
+  // Les notes copiades del trimestre anterior es donen per bones tal com estan
+  const confirmarCopiades = (sid) => setEvals((prev) => {
+    const key = `${SEASON}:${sid}`; if (!prev[key] || !prev[key].copiat) return prev;
+    const { copiat, ...rest } = prev[key]; return { ...prev, [key]: rest };
+  });
   const diplomaActions = makeDiplomaActions(evals, setEvals);
   const setComment = (sid, val) => {
     const key = `${SEASON}:${sid}`;
     const gm = notesMonitorOf(students.find((s) => s.id === sid)) || monitor;
     setEvals((prev) => {
-      const cur = prev[key] || { scores: {}, monitor: gm };
+      const { copiat, ...cur } = prev[key] || { scores: {}, monitor: gm };
       if (val === null) { const { comment, ...rest } = cur; return { ...prev, [key]: rest }; }
       return { ...prev, [key]: { ...cur, comment: val } };
     });
@@ -917,6 +930,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
       )}
       {group && <><ChevronRight size={14} /><span className="sn-row px-2 py-1 rounded-lg" onClick={() => setStudentId(null)}>{group.nivell} {group.hora}</span></>}
       {student && <><ChevronRight size={14} /><span style={{ color: "var(--ink)", fontWeight: 600 }}>{student.nom}</span></>}
+      <span className="sn-pill" style={{ marginLeft: "auto", background: "var(--deep)", color: "#fff", fontSize: ".7rem" }}>Notes del {TRIM_NOM[TRIMESTRE]}</span>
     </div>
   );
 
@@ -1033,9 +1047,10 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
               <div className="flex items-center gap-2 flex-wrap">
                 {tags}
                 {s.baixa && <BaixaPill />}
+                {evals[evKey(s.id)] && evals[evKey(s.id)].copiat && <span className="sn-pill" style={{ background: "#2f6f9f14", color: "#2f6f9f" }}>Per revisar</span>}
                 {isAtLeast(studentStatus(s, evals), "llest") && <StatusPill st={studentStatus(s, evals)} />}
-                {SHOW_RECOMMENDATION && af.agePromoted && <span className="sn-pill" style={{ background: "var(--sun)1c", color: "#8a5a10" }} title="Promociona per edat"><AlertTriangle size={11} /> edat</span>}
-                {SHOW_RECOMMENDATION && <span className="sn-pill" style={{ background: m.c + "1a", color: m.c }}><m.icon size={12} /> {af.result}</span>}
+                {showRec() && af.agePromoted && <span className="sn-pill" style={{ background: "var(--sun)1c", color: "#8a5a10" }} title="Promociona per edat"><AlertTriangle size={11} /> edat</span>}
+                {showRec() && <span className="sn-pill" style={{ background: m.c + "1a", color: m.c }}><m.icon size={12} /> {af.result}</span>}
                 <ChevronRight size={18} color="var(--muted)" />
               </div>
             </div>
@@ -1055,6 +1070,8 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
   const eff = override ? finalRecommendation(group.nivell, scores, studentAge(student), override) : autoFinal;
   const m = RESULT_META[eff.result];
   const manualComment = commentFor(studentId);
+  const copiat = copiatFor(studentId);
+  const prevScores = PREV_EVALS[studentId] ? PREV_EVALS[studentId].scores : null;
   const effComment = manualComment != null ? manualComment : autoComment(group.nivell, scores, student);
   const navList = groupStudents.filter((s) => !s.extra);
   const idx = navList.findIndex((s) => s.id === studentId);
@@ -1096,14 +1113,25 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
               Les notes d'aquest alumne les posa <b>{notesMonitorOf(student) || "un altre monitor"}</b>. Pots veure-les, però no canviar-les.
             </div>
           )}
-          <p style={{ color: "var(--muted)", fontSize: ".82rem", marginBottom: 16 }}>Puntua de 1 a 4.{SHOW_RECOMMENDATION && <> <b style={{ color: "var(--coral)" }}>●</b> = ítem bloquejant (cal ≥3 per pujar de nivell).</>}</p>
+          {copiat && canGrade && (
+            <div style={{ background: "#2f6f9f12", border: "1px solid #2f6f9f44", borderRadius: 10, padding: "10px 12px", fontSize: ".83rem", color: "#22557a", marginBottom: 12 }}>
+              <b>Notes copiades del {TRIM_NOM[copiat]}.</b> Revisa-les i canvia només el que haja millorat o canviat. Quan estiguen bé, confirma-les.
+              <div style={{ marginTop: 8 }}><button className="sn-btn sn-btn-dark" style={{ padding: ".4rem .75rem", fontSize: ".8rem" }} onClick={() => confirmarCopiades(studentId)}><Check size={14} /> Les notes estan bé així</button></div>
+            </div>
+          )}
+          <p style={{ color: "var(--muted)", fontSize: ".82rem", marginBottom: 16 }}>Puntua de 1 a 4.{showRec() && <> <b style={{ color: "var(--coral)" }}>●</b> = ítem bloquejant (cal ≥3 per pujar de nivell).</>}</p>
 
           {allItems.map((it, i) => {
             if (it.s) return <div key={"s" + i} className="sn-display" style={{ fontWeight: 700, fontSize: ".82rem", letterSpacing: ".08em", textTransform: "uppercase", color: "var(--aqua)", margin: "18px 0 6px" }}>{it.s}</div>;
             return (
               <div key={it.id} className="flex items-center justify-between gap-3" style={{ padding: "8px 0", borderTop: i ? "1px solid var(--surface)" : "none" }}>
                 <div style={{ fontSize: ".9rem" }}>
-                  {SHOW_RECOMMENDATION && it.b && <span style={{ color: "var(--coral)", marginRight: 5 }}>●</span>}{it.d}
+                  {showRec() && it.b && <span style={{ color: "var(--coral)", marginRight: 5 }}>●</span>}{it.d}
+                  {prevScores && prevScores[it.id] != null && scores[it.id] != null && scores[it.id] !== prevScores[it.id] && (
+                    <div style={{ fontSize: ".72rem", fontWeight: 600, marginTop: 2, color: scores[it.id] < prevScores[it.id] ? "#c4452a" : "#1f7a6f" }}>
+                      {scores[it.id] < prevScores[it.id] ? `▼ Abans tenia un ${prevScores[it.id]}: comprova que ha baixat de veritat` : `▲ Millora (abans ${prevScores[it.id]})`}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-1.5 shrink-0">
                   {[1, 2, 3, 4].map((v) => (
@@ -1118,8 +1146,8 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
         {/* Resultat */}
         <div>
           <div className="sn-card sn-shadow eval-side" style={{ background: "#fff", padding: 18 }}>
-            <div style={{ fontSize: ".78rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: ".06em", fontWeight: 600 }}>{SHOW_RECOMMENDATION ? "Resultat automàtic" : "Resum de l'avaluació"}</div>
-            {SHOW_RECOMMENDATION && <div className="flex items-center gap-2" style={{ margin: "10px 0" }}>
+            <div style={{ fontSize: ".78rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: ".06em", fontWeight: 600 }}>{showRec() ? "Resultat automàtic" : "Resum de l'avaluació"}</div>
+            {showRec() && <div className="flex items-center gap-2" style={{ margin: "10px 0" }}>
               <div style={{ background: m.c, color: "#fff", borderRadius: 12, padding: "10px 14px", display: "flex", alignItems: "center", gap: 8 }} className="sn-display">
                 <m.icon size={20} /><span style={{ fontWeight: 800 }}>{m.label}</span>
               </div>
@@ -1128,12 +1156,12 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
               <Metric label="Mitjana" value={r.avg ? r.avg.toFixed(1) : "—"} sub="/ 4" />
               <Metric label="Ítems superats" value={Math.round(r.pct * 100) + "%"} sub={`${r.evaluated}/${r.total}`} />
             </div>
-            {SHOW_RECOMMENDATION && r.blockerFail && (
+            {showRec() && r.blockerFail && (
               <div style={{ background: "var(--coral)15", color: "var(--coral)", borderRadius: 10, padding: "9px 11px", fontSize: ".8rem", display: "flex", gap: 7, marginBottom: 12 }}>
                 <AlertTriangle size={16} className="shrink-0" /> Ha fallat un ítem bloquejant: no pot pujar tot i tenir bona mitjana.
               </div>
             )}
-            {SHOW_RECOMMENDATION && (
+            {showRec() && (
             <div style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginBottom: 14 }}>
               <div className="flex items-center justify-between" style={{ marginBottom: 6 }}>
                 <div style={{ fontSize: ".76rem", color: "var(--muted)" }}>Nivell recomanat</div>
@@ -1470,7 +1498,7 @@ function DiplomaBack({ student, level, group, scores, recOverride }) {
       </div>
 
       {/* Valoració + nivell recomanat (només quan toca recomanar nivell) */}
-      {SHOW_RECOMMENDATION ? (<>
+      {showRec() ? (<>
       <div className="flex items-center justify-between gap-3" style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid #e2d6ba" }}>
         <div>
           <div style={{ fontSize: ".66rem", color: "#8a8472" }}>Mitjana {r.avg ? r.avg.toFixed(1) : "—"}/4 · Valoració global</div>
@@ -1569,7 +1597,7 @@ function makeDiplomaActions(evals, setEvals) {
     const next = { ...prev };
     sids.forEach((sid) => {
       const k = evKey(sid); if (!next[k] || next[k].sentAt) return;
-      if (value) next[k] = { ...next[k], ready: true, readyAt: new Date().toISOString() };
+      if (value) { const { copiat, ...base } = next[k]; next[k] = { ...base, ready: true, readyAt: new Date().toISOString() }; }
       else { const { ready, readyAt, ...rest } = next[k]; next[k] = rest; }
     });
     return next;
@@ -1583,7 +1611,7 @@ function makeDiplomaActions(evals, setEvals) {
 
 function DiplomaModal({ students, level, group, scoresFor, overrideFor, commentFor, canSend, actions, onClose }) {
   const [sending, setSending] = useState(false);
-  const list = students.filter((s) => Object.keys(scoresFor(s.id)).length > 0);
+  const list = students.filter((s) => Object.keys(scoresFor(s.id)).length > 0 && !(actions.get(s.id) || {}).copiat);
   const cOf = (sid) => { const mc = commentFor ? commentFor(sid) : null; return mc != null ? mc : autoComment(level, scoresFor(sid), students.find((x) => x.id === sid)); };
   const entries = list.map((s) => {
     const e = actions.get(s.id) || {};
@@ -1715,7 +1743,7 @@ function SendDiplomasPanel({ entries, level, group, onSent, onClose }) {
         const pdfBase64 = await diplomaElementToPdfBase64(offRef.current);
         const rec = finalRecommendation(level, r.scores, studentAge(r.student), r.recOverride).rec;
         const accessToken = await getAccessToken();
-        await sendDiplomaEmail({ accessToken, studentId: sid > 0 ? sid : null, to: r.email, studentName: r.student.nom, level, recommended: SHOW_RECOMMENDATION ? rec : "", season: SEASON_LABEL, pdfBase64 });
+        await sendDiplomaEmail({ accessToken, studentId: sid > 0 ? sid : null, to: r.email, studentName: r.student.nom, level, recommended: showRec() ? rec : "", season: SEASON_LABEL, trimestre: TRIMESTRE, pdfBase64 });
         onSent(sid, r.email);
         setStatus((p) => ({ ...p, [sid]: { s: "ok" } }));
       } catch (err) {
@@ -2027,18 +2055,18 @@ function Tauler({ students, evals }) {
   return (
     <div>
       <h2 className="sn-display" style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: 4 }}>Tauler del coordinador</h2>
-      <p style={{ color: "var(--muted)", marginBottom: 18 }}>Visió global de l'escola, temporada {SEASON}{SHOW_RECOMMENDATION ? ` — comparada amb ${PREV_SEASON.label}` : ""}.</p>
+      <p style={{ color: "var(--muted)", marginBottom: 18 }}>Visió global de l'escola, temporada {SEASON}{showRec() ? ` — comparada amb ${PREV_SEASON.label}` : ""}.</p>
 
       <div className="grid gap-3 mb-5" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))" }}>
         <KPI label="Alumnes" value={data.total} icon={Users} />
         <KPI label="Avaluats" value={`${data.avaluats}`} sub={`${data.total - data.avaluats} pendents`} icon={ClipboardList} />
-        {SHOW_RECOMMENDATION && <KPI label="Pugen de nivell" value={`${pctPuja}%`} sub={`${data.totals.PUJA} alumnes`} icon={ArrowUpRight} c="var(--puja)" />}
-        {SHOW_RECOMMENDATION && <KPI label="Promocions per edat" value={data.agePromos} sub="passen sense assolir-ho" icon={AlertTriangle} c="var(--sun)" />}
+        {showRec() && <KPI label="Pugen de nivell" value={`${pctPuja}%`} sub={`${data.totals.PUJA} alumnes`} icon={ArrowUpRight} c="var(--puja)" />}
+        {showRec() && <KPI label="Promocions per edat" value={data.agePromos} sub="passen sense assolir-ho" icon={AlertTriangle} c="var(--sun)" />}
         <KPI label="Mitjana global" value={data.avgGlobal ? data.avgGlobal.toFixed(2) : "—"} sub="/ 4" icon={BarChart3} />
       </div>
 
       <div className="grid gap-4" style={{ gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr)" }}>
-        {SHOW_RECOMMENDATION && (<>
+        {showRec() && (<>
         <Panel title="Resultats per nivell">
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={levelChart} margin={{ left: -18, top: 6 }}>
@@ -2100,7 +2128,7 @@ function Tauler({ students, evals }) {
             })}
           </div>
         </Panel>
-        {SHOW_RECOMMENDATION && (
+        {showRec() && (
         <Panel title={`Planificació temporada ${NEXT_SEASON}`} full>
           <div style={{ fontSize: ".82rem", color: "var(--muted)", marginBottom: 12 }}>Segons les recomanacions actuals, alumnes que estaran a cada nivell el curs vinent i grups orientatius que farien falta.</div>
           <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))" }}>
@@ -3024,10 +3052,71 @@ function SubTabs({ items, value, onChange }) {
   );
 }
 // Notes i diplomes = Seguiment per monitor (revisar i enviar) + Per grup (posar notes) + Resum (xifres i, a final de curs, planificació)
+// Trimestre actiu (coordinació) i tancament de temporada
+function TrimestreBar({ students, evals }) {
+  const [want, setWant] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [tancar, setTancar] = useState(false);
+  const canvia = async () => {
+    setBusy(true); setMsg("");
+    try { await setTrimestreActiu(want); window.location.reload(); }
+    catch (e) { setMsg(e.message); setBusy(false); }
+  };
+  const tanca = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const res = {};
+      for (const st of students) {
+        const g = groupById(st.grupId); const e = evals[evKey(st.id)];
+        if (!g || !e || e.copiat || !Object.keys(e.scores || {}).length) continue;
+        const f = finalRecommendation(g.nivell, e.scores, studentAge(st), e.override || null);
+        res[st.id] = `${RESULT_META[f.result] ? RESULT_META[f.result].label : f.result} · ${f.rec}`;
+      }
+      const n = await tancarTemporada(res);
+      setMsg(`Temporada ${SEASON} guardada a l'històric (${n} inscripcions).`); setTancar(false);
+    } catch (e) { setMsg(e.message); }
+    setBusy(false);
+  };
+  return (
+    <div className="sn-card" style={{ background: "#fff", padding: "12px 14px", marginBottom: 14 }}>
+      <div className="flex items-center gap-2 flex-wrap">
+        <span style={{ fontSize: ".84rem", fontWeight: 700 }}>Trimestre actiu:</span>
+        {[1, 2, 3].map((t) => (
+          <button key={t} className={`sn-btn ${TRIMESTRE === t ? "sn-btn-dark" : "sn-btn-ghost"}`} style={{ padding: ".35rem .7rem", fontSize: ".8rem" }} disabled={busy} onClick={() => t !== TRIMESTRE && setWant(t)}>{TRIM_NOM[t]}</button>
+        ))}
+        {TRIMESTRE === 3 && !tancar && <button className="sn-btn sn-btn-ghost" style={{ padding: ".35rem .7rem", fontSize: ".8rem", marginLeft: "auto" }} onClick={() => { setTancar(true); setWant(null); }}>Tancar temporada…</button>}
+      </div>
+      {want && (
+        <div style={{ marginTop: 10, fontSize: ".83rem", background: "#E2A23A14", borderRadius: 8, padding: "9px 11px" }}>
+          Passar al <b>{TRIM_NOM[want]}</b>? Tots els monitors posaran les notes d'aquest trimestre.
+          {want > TRIMESTRE && " Els apareixeran ja posades les notes de l'anterior perquè només canvien el que calga."}
+          {want < TRIMESTRE && " Tornaràs a veure les notes que ja hi havia d'aquell trimestre."}
+          {" "}Els diplomes ja enviats no canvien.
+          <div className="flex gap-2" style={{ marginTop: 8 }}>
+            <button className="sn-btn sn-btn-dark" style={{ padding: ".4rem .8rem", fontSize: ".8rem" }} disabled={busy} onClick={canvia}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Sí, canvia</button>
+            <button className="sn-btn sn-btn-ghost" style={{ padding: ".4rem .8rem", fontSize: ".8rem" }} onClick={() => setWant(null)}>No</button>
+          </div>
+        </div>
+      )}
+      {tancar && (
+        <div style={{ marginTop: 10, fontSize: ".83rem", background: "#2f6f9f10", borderRadius: 8, padding: "9px 11px" }}>
+          Es guarda a l'<b>històric</b> el grup, el nivell, els monitors i el resultat del 3r trimestre de cada alumne d'aquesta temporada. Fes-ho a final de temporada, abans de carregar els alumnes nous. Es pot repetir si cal (s'actualitza).
+          <div className="flex gap-2" style={{ marginTop: 8 }}>
+            <button className="sn-btn sn-btn-dark" style={{ padding: ".4rem .8rem", fontSize: ".8rem" }} disabled={busy} onClick={tanca}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Guardar a l'històric</button>
+            <button className="sn-btn sn-btn-ghost" style={{ padding: ".4rem .8rem", fontSize: ".8rem" }} onClick={() => setTancar(false)}>Cancel·lar</button>
+          </div>
+        </div>
+      )}
+      {msg && <div style={{ marginTop: 8, fontSize: ".8rem", color: "var(--muted)" }}>{msg}</div>}
+    </div>
+  );
+}
 function NotesDiplomes({ role, me, students, setStudents, evals, setEvals }) {
   const [v, setV] = useState("monitor");
   return (
     <div>
+      <TrimestreBar students={students} evals={evals} />
       <SubTabs value={v} onChange={setV} items={[["monitor", "Per monitor"], ["grup", "Per grup"], ["resum", "Resum"]]} />
       {v === "monitor" && <Seguiment students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
       {v === "grup" && <Avaluacio role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
@@ -3040,7 +3129,8 @@ function AlumnesGrups({ students, setStudents, me, bump, onGroupSaved }) {
   const [v, setV] = useState("alumnes");
   return (
     <div>
-      <SubTabs value={v} onChange={setV} items={[["alumnes", "Alumnes"], ["monitors", "Monitors dels grups"]]} />
+      <SubTabs value={v} onChange={setV} items={[["alumnes", "Alumnes"], ["hist", "Històric"], ["monitors", "Monitors dels grups"]]} />
+      {v === "hist" && <Historic students={students} groupById={groupById} groupMonitors={groupMonitors} extras={EXTRAS} />}
       {v === "alumnes" && <Recepcio students={students} setStudents={setStudents} me={me} isCoord bump={bump} />}
       {v === "monitors" && <GroupsPanel groups={GROUPS} monitorNames={MONITORS} onSaved={onGroupSaved} />}
     </div>

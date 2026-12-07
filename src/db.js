@@ -7,6 +7,10 @@
 import { createClient } from "@supabase/supabase-js";
 
 export const SEASON = "26-27";
+// Trimestre actiu (1, 2 o 3): el tria coordinació i es llig en carregar les dades
+export let TRIMESTRE = 1;
+// Notes del trimestre anterior de cada alumne (només lectura): { sid: { trimestre, scores, ... } }
+export const PREV_EVALS = {};
 
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -77,7 +81,7 @@ const rowToEval = (r) => {
   return e;
 };
 const evalToRow = (sid, e) => ({
-  season: SEASON, student_id: sid,
+  season: SEASON, trimestre: TRIMESTRE, student_id: sid,
   scores: e.scores || {}, override: e.override || null,
   comment: "comment" in e ? (e.comment ?? "") : null,
   ready: !!e.ready, ready_at: e.ready ? (e.readyAt || new Date().toISOString()) : null,
@@ -101,14 +105,30 @@ async function selectAll(table, columns, build) {
 export async function fetchAll(rol) {
   const isCoord = rol === "coord_nat" || rol === "coord_gen";
   const isRecepcio = rol === "recepcio";
+  TRIMESTRE = await fetchTrimestreActiu();
   const [groups, students, evals, profiles, extras] = await Promise.all([
     selectAll("groups", "id, nivell, dia, hora, monitor, codi, monitors, capacitat, dies_setmana, hora_inici, hora_fi, numeros_dia", (q) => q.order("id")),
     selectAll("students", "id, nom, email, naixement, grup_id, baixa, dies, monitor_notes, observacions", (q) => q.order("id")),
-    isRecepcio ? Promise.resolve([]) : selectAll("evaluations", "student_id, scores, override, comment, ready, ready_at, sent_at, sent_to, monitor", (q) => q.eq("season", SEASON)),
+    isRecepcio ? Promise.resolve([]) : selectAll("evaluations", "student_id, trimestre, scores, override, comment, ready, ready_at, sent_at, sent_to, monitor", (q) => q.eq("season", SEASON)),
     isCoord ? selectAll("profiles", "id, nom, rol, login, actiu", (q) => q.order("nom")) : Promise.resolve([]),
     selectAll("inscripcions_extra", "student_id, grup_id, dies"),
   ]);
-  const ev = {}; evals.forEach((r) => { ev[evalKey(r.student_id)] = rowToEval(r); });
+  const ev = {};
+  for (const k of Object.keys(PREV_EVALS)) delete PREV_EVALS[k];
+  evals.forEach((r) => {
+    const t = r.trimestre || 1;
+    if (t === TRIMESTRE) ev[evalKey(r.student_id)] = rowToEval(r);
+    else if (t < TRIMESTRE) {
+      const cur = PREV_EVALS[r.student_id];
+      const e = rowToEval(r);
+      if (Object.keys(e.scores).length && (!cur || cur.trimestre < t)) PREV_EVALS[r.student_id] = { ...e, trimestre: t };
+    }
+  });
+  // Trimestre nou: les notes de l'anterior apareixen ja posades (sense desar fins que el monitor les revisa)
+  for (const [sid, p] of Object.entries(PREV_EVALS)) {
+    const k = evalKey(+sid);
+    if (!ev[k]) ev[k] = { scores: { ...p.scores }, monitor: p.monitor || "", copiat: p.trimestre };
+  }
   return {
     groups: groups.map(rowToGroup),
     students: students.map(rowToStudent),
@@ -255,7 +275,7 @@ export function createSync({ canManage: isCoord, onStatus, onStudentIdAssigned }
         const entries = [...pendingEvals].filter(([sid]) => sid > 0);
         const rows = entries.map(([sid, e]) => evalToRow(sid, e));
         for (let i = 0; i < rows.length; i += 500) {
-          const { error } = await supabase.from("evaluations").upsert(rows.slice(i, i + 500), { onConflict: "season,student_id" });
+          const { error } = await supabase.from("evaluations").upsert(rows.slice(i, i + 500), { onConflict: "season,trimestre,student_id" });
           if (error) throw error;
         }
         entries.forEach(([sid, e]) => { if (pendingEvals.get(sid) === e) pendingEvals.delete(sid); });
@@ -368,4 +388,33 @@ export async function esborrarMissatges(ids) {
 }
 export async function marcarLlegit(mid) {
   await supabase.rpc("marcar_llegit", { mid });
+}
+
+/* ---------------- Trimestre actiu ---------------- */
+export async function fetchTrimestreActiu() {
+  const { data, error } = await supabase.from("configuracio").select("valor").eq("clau", "trimestre_actiu").maybeSingle();
+  if (error || !data) return 1;
+  const t = +data.valor;
+  return t === 2 || t === 3 ? t : 1;
+}
+export async function setTrimestreActiu(t) {
+  const { error } = await supabase.from("configuracio").upsert({ clau: "trimestre_actiu", valor: t, updated_at: new Date().toISOString() });
+  if (error) throw new Error("No s'ha pogut canviar el trimestre: " + error.message);
+}
+
+/* ---------------- Històric d'alumnes ---------------- */
+export async function cercaHistoric(q) {
+  const { data, error } = await supabase.rpc("cerca_historic", { q });
+  if (error) throw new Error("No s'ha pogut fer la cerca.");
+  return data || [];
+}
+export async function fetchHistoric(sid) {
+  const { data, error } = await supabase.rpc("historic_alumne", { sid });
+  if (error) throw new Error("No s'ha pogut carregar l'històric.");
+  return data || { temporades: [], canvis: [], diplomes: [] };
+}
+export async function tancarTemporada(resultats) {
+  const { data, error } = await supabase.rpc("tancar_temporada", { p_season: SEASON, resultats });
+  if (error) throw new Error("No s'ha pogut tancar la temporada: " + error.message);
+  return data;
 }

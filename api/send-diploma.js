@@ -39,6 +39,8 @@ export default async function handler(req, res) {
   const level = clip(body.level, 80);
   const recommended = clip(body.recommended, 80);
   const season = clip(body.season, 10);
+  const trimestre = [1, 2, 3].includes(body.trimestre) ? body.trimestre : 1;
+  const trimNom = { 1: "1r trimestre", 2: "2n trimestre", 3: "3r trimestre" }[trimestre];
   const pdfBase64 = String(body.pdfBase64 || "");
   const filename = clip(body.filename, 120).replace(/[^\w.\-]/g, "_") || "Diploma.pdf";
   const studentId = Number.isInteger(body.studentId) ? body.studentId : null;
@@ -48,11 +50,11 @@ export default async function handler(req, res) {
   if (!pdfBase64.startsWith("JVBER")) return res.status(400).json({ error: "El fitxer adjunt no és un PDF." });
   if (pdfBase64.length > MAX_PDF_B64) return res.status(413).json({ error: "El PDF és massa gran." });
 
-  const subject = `Diploma de natació de ${studentName} · Temporada ${season}`;
+  const subject = `Diploma de natació de ${studentName} · ${trimNom} · Temporada ${season}`;
   const text =
 `Benvolguda família,
 
-Us adjuntem el diploma de ${studentName} del curs de natació (${level}) de la temporada ${season}.
+Us adjuntem el diploma de ${studentName} del curs de natació (${level}), ${trimNom} de la temporada ${season}.
 ${recommended ? `\nNivell recomanat per a la pròxima temporada: ${recommended}.\n` : ""}
 Gràcies per confiar en nosaltres.
 
@@ -61,7 +63,7 @@ Piscina Municipal de Carcaixent`;
   const html = `
 <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#23303a;max-width:560px">
   <p>Benvolguda família,</p>
-  <p>Us adjuntem el diploma de <b>${esc(studentName)}</b> del curs de natació (${esc(level)}) de la temporada ${esc(season)}.</p>
+  <p>Us adjuntem el diploma de <b>${esc(studentName)}</b> del curs de natació (${esc(level)}), ${trimNom} de la temporada ${esc(season)}.</p>
   ${recommended ? `<p style="background:#EAF3F1;border-radius:10px;padding:12px 14px">Nivell recomanat per a la pròxima temporada:<br><b style="font-size:17px;color:#07313A">${esc(recommended)}</b></p>` : ""}
   <p>Gràcies per confiar en nosaltres.</p>
   <p style="color:#5a6670">Piscina Municipal de Carcaixent</p>
@@ -97,7 +99,7 @@ Piscina Municipal de Carcaixent`;
   }
   // Es deixa constància de l'enviament a la base de dades
   if (studentId) {
-    await admin.from("evaluations").update({ sent_at: new Date().toISOString(), sent_to: to }).eq("season", season || "26-27").eq("student_id", studentId);
+    await admin.from("evaluations").update({ sent_at: new Date().toISOString(), sent_to: to }).eq("season", season || "26-27").eq("trimestre", trimestre).eq("student_id", studentId);
   }
   return res.status(200).json({ ok: true, id: data.id });
 }
