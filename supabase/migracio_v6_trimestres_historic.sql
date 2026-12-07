@@ -44,6 +44,8 @@ create table if not exists public.historial_temporades (
   dies text[],
   segon_grup boolean not null default false,
   resultat text,
+  diploma jsonb,          -- últim diploma de la temporada (normalment el del 3r trimestre), per a tornar-lo a veure en PDF
+  enviaments jsonb,       -- { "1": {sent_at, sent_to}, "2": …, "3": … }
   created_at timestamptz not null default now(),
   primary key (season, student_id, grup_id)
 );
@@ -52,32 +54,46 @@ drop policy if exists historial_temporades_select on public.historial_temporades
 create policy historial_temporades_select on public.historial_temporades for select to authenticated using (public.is_gestio());
 grant select on public.historial_temporades to authenticated;
 
--- Tancar la temporada: guarda la foto de tots els alumnes actuals (es pot repetir: actualitza)
--- resultats: { "<student_id>": "<resultat del 3r trimestre>" }
-create or replace function public.tancar_temporada(p_season text, resultats jsonb default '{}'::jsonb)
+-- Tancar la temporada:
+--  · guarda la foto de tots els alumnes actuals (grup, nivell, monitors, resultat i diploma final)
+--  · guarda quan i a qui s'han enviat els diplomes de cada trimestre
+--  · si esborrar = true, esborra les notes de la temporada (1r, 2n i 3r trimestre) i torna al 1r trimestre
+-- Es pot repetir: actualitza la foto.
+drop function if exists public.tancar_temporada(text, jsonb);
+create or replace function public.tancar_temporada(p_season text, resultats jsonb default '{}'::jsonb, diplomes jsonb default '{}'::jsonb, esborrar boolean default false)
 returns integer language plpgsql security definer set search_path = public as $$
 declare n integer;
 begin
   if not public.is_coord() then raise exception 'Només coordinació pot tancar la temporada'; end if;
-  insert into public.historial_temporades (season, student_id, grup_id, nom, nivell, dia, hora, monitors, dies, segon_grup, resultat)
+  insert into public.historial_temporades (season, student_id, grup_id, nom, nivell, dia, hora, monitors, dies, segon_grup, resultat, diploma, enviaments)
   select p_season, s.id, g.id, s.nom, g.nivell, g.dia, g.hora,
          coalesce(nullif(g.monitors, '{}'), case when g.monitor is null then '{}'::text[] else array[g.monitor] end),
-         s.dies, false, resultats ->> s.id::text
+         s.dies, false, resultats ->> s.id::text, diplomes -> s.id::text,
+         (select jsonb_object_agg(e.trimestre::text, jsonb_build_object('sent_at', e.sent_at, 'sent_to', e.sent_to, 'monitor', e.monitor))
+            from public.evaluations e where e.season = p_season and e.student_id = s.id and e.sent_at is not null)
     from public.students s join public.groups g on g.id = s.grup_id
   union all
   select p_season, s.id, g.id, s.nom, g.nivell, g.dia, g.hora,
          coalesce(nullif(g.monitors, '{}'), case when g.monitor is null then '{}'::text[] else array[g.monitor] end),
-         e.dies, true, null
+         e.dies, true, null, null, null
     from public.inscripcions_extra e join public.students s on s.id = e.student_id join public.groups g on g.id = e.grup_id
   on conflict (season, student_id, grup_id) do update
     set nom = excluded.nom, nivell = excluded.nivell, dia = excluded.dia, hora = excluded.hora,
         monitors = excluded.monitors, dies = excluded.dies, segon_grup = excluded.segon_grup,
-        resultat = coalesce(excluded.resultat, public.historial_temporades.resultat), created_at = now();
+        resultat = coalesce(excluded.resultat, public.historial_temporades.resultat),
+        diploma = coalesce(excluded.diploma, public.historial_temporades.diploma),
+        enviaments = coalesce(excluded.enviaments, public.historial_temporades.enviaments),
+        created_at = now();
   get diagnostics n = row_count;
+  if esborrar then
+    delete from public.evaluations where season = p_season;
+    insert into public.configuracio (clau, valor) values ('trimestre_actiu', '1')
+      on conflict (clau) do update set valor = '1', updated_at = now();
+  end if;
   return n;
 end $$;
-revoke execute on function public.tancar_temporada(text, jsonb) from public;
-grant execute on function public.tancar_temporada(text, jsonb) to authenticated;
+revoke execute on function public.tancar_temporada(text, jsonb, jsonb, boolean) from public;
+grant execute on function public.tancar_temporada(text, jsonb, jsonb, boolean) to authenticated;
 
 -- Cerca d'alumnes per a l'històric (actuals i antics)
 create or replace function public.cerca_historic(q text)

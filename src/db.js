@@ -413,8 +413,8 @@ export async function fetchHistoric(sid) {
   if (error) throw new Error("No s'ha pogut carregar l'històric.");
   return data || { temporades: [], canvis: [], diplomes: [] };
 }
-export async function tancarTemporada(resultats) {
-  const { data, error } = await supabase.rpc("tancar_temporada", { p_season: SEASON, resultats });
+export async function tancarTemporada(resultats, diplomes, esborrar) {
+  const { data, error } = await supabase.rpc("tancar_temporada", { p_season: SEASON, resultats, diplomes, esborrar: !!esborrar });
   if (error) throw new Error("No s'ha pogut tancar la temporada: " + error.message);
   return data;
 }

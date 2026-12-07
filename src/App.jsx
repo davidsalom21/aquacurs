@@ -848,7 +848,7 @@ function AppConnected() {
         {activeTab === "msg" && <Missatges me={me} onUnreadChange={setUnread} />}
         {activeTab === "meto" && <Metodologia defaultLevel={(GROUPS.find((g) => isMonitorOf(g, me.nom)) || {}).nivell} />}
         {activeTab === "asis" && <Calendari me={me} isCoord />}
-        {activeTab === "hist" && <Historic students={students} groupById={groupById} groupMonitors={groupMonitors} extras={EXTRAS} />}
+        {activeTab === "hist" && <Historic students={students} groupById={groupById} groupMonitors={groupMonitors} extras={EXTRAS} DiplomaView={HistDiploma} />}
         {activeTab === "recep" && <Recepcio students={students} setStudents={setStudents} me={me} isCoord={isCoordRole(role)} bump={() => setGroupsVer((v) => v + 1)} />}
       </main>
       {showPw && <ChangePasswordModal onClose={() => setShowPw(false)} />}
@@ -1229,13 +1229,13 @@ function Metric({ label, value, sub }) {
 }
 
 /* ============================ DIPLOMA (anvers + revers) ============================ */
-function Diploma({ student, level, group: g0, scores, recOverride, comment }) {
+function Diploma({ student, level, group: g0, scores, recOverride, comment, itemsSnap, forceRec }) {
   // Signa el monitor que posa les notes a l'alumne (en grups amb dos monitors)
   const group = student && student.monitorNotes ? { ...g0, monitor: student.monitorNotes } : g0;
   return (
     <>
       <DiplomaFront student={student} level={level} group={group} comment={comment} />
-      <DiplomaBack student={student} level={level} group={group} scores={scores} recOverride={recOverride} />
+      <DiplomaBack student={student} level={level} group={group} scores={scores} recOverride={recOverride} itemsSnap={itemsSnap} forceRec={forceRec} />
     </>
   );
 }
@@ -1455,7 +1455,8 @@ function DiplomaFrontClassic({ student, level, group, comment }) {
 }
 
 // ---- REVERS: ítems amb la nota, dades del curs i nivell recomanat ----
-function DiplomaBack({ student, level, group, scores, recOverride }) {
+function DiplomaBack({ student, level, group, scores, recOverride, itemsSnap, forceRec }) {
+  const mostraRec = forceRec != null ? forceRec : showRec();
   const r = computeResult(level, scores);
   const eff = finalRecommendation(level, scores, studentAge(student), recOverride);
   const rec = eff.rec;
@@ -1485,7 +1486,7 @@ function DiplomaBack({ student, level, group, scores, recOverride }) {
       {/* Ítems amb nota */}
       {/* Amb el disseny d'aigua, tot el contingut del revers queda centrat a la pàgina */}
       <div style={{ flex: DIPLOMA_ANVERS === "aigua" ? "0 1 auto" : 1, marginTop: DIPLOMA_ANVERS === "aigua" ? 6 : 0, columnCount: items.length > 6 ? 2 : 1, columnGap: 24, fontSize: DIPLOMA_ANVERS === "aigua" ? ".76rem" : ".72rem" }}>
-        {(ITEMS[level] || []).map((it, i) => {
+        {(itemsSnap || ITEMS[level] || []).map((it, i) => {
           if (it.s) return <div key={"s" + i} className="sn-display" style={{ fontWeight: 700, fontSize: ".62rem", letterSpacing: ".08em", textTransform: "uppercase", color: t.c, margin: "9px 0 3px", breakInside: "avoid" }}>{it.s}</div>;
           const v = scores[it.id];
           return (
@@ -1498,7 +1499,7 @@ function DiplomaBack({ student, level, group, scores, recOverride }) {
       </div>
 
       {/* Valoració + nivell recomanat (només quan toca recomanar nivell) */}
-      {showRec() ? (<>
+      {mostraRec ? (<>
       <div className="flex items-center justify-between gap-3" style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid #e2d6ba" }}>
         <div>
           <div style={{ fontSize: ".66rem", color: "#8a8472" }}>Mitjana {r.avg ? r.avg.toFixed(1) : "—"}/4 · Valoració global</div>
@@ -3052,12 +3053,54 @@ function SubTabs({ items, value, onChange }) {
   );
 }
 // Notes i diplomes = Seguiment per monitor (revisar i enviar) + Per grup (posar notes) + Resum (xifres i, a final de curs, planificació)
+// Diploma guardat a l'històric: es torna a dibuixar amb les dades guardades i es pot descarregar en PDF
+function HistDiploma({ dip, season, onClose }) {
+  const ref = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const student = { id: 0, nom: dip.nom || "", naixement: dip.naixement || null };
+  const group = { monitor: dip.monitor || "", dia: dip.dia || "", hora: dip.hora || "", nivell: dip.nivell };
+  const dipEl = <Diploma student={student} level={dip.nivell} group={group} scores={dip.scores || {}} recOverride={dip.rec || dip.override || null}
+    comment={dip.comment} itemsSnap={dip.items && dip.items.length ? dip.items : null} forceRec={dip.trimestre === 3} />;
+  const baixa = async () => {
+    setBusy(true); setErr("");
+    try {
+      await waitForPaint();
+      const b64 = await diplomaElementToPdfBase64(ref.current);
+      const bin = atob(b64); const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([arr], { type: "application/pdf" }));
+      const a = document.createElement("a"); a.href = url; a.download = `Diploma_${(dip.nom || "alumne").replace(/\s+/g, "_")}_${season}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (e) { setErr("No s'ha pogut crear el PDF."); }
+    setBusy(false);
+  };
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#07313acc", zIndex: 50, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 16, overflow: "auto" }} onClick={onClose}>
+      <div style={{ maxWidth: 820, width: "100%" }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-2 flex-wrap" style={{ background: "var(--deep)", color: "#fff", padding: "10px 14px", borderRadius: "14px 14px 0 0" }}>
+          <div style={{ fontWeight: 700 }}>Diploma {season} · {TRIM_NOM[dip.trimestre] || ""}</div>
+          <div className="flex gap-2">
+            <button className="sn-btn" style={{ background: "#ffffff22", color: "#fff", padding: ".4rem .8rem", fontSize: ".82rem" }} disabled={busy} onClick={baixa}>{busy ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Descarregar PDF</button>
+            <button className="sn-btn" style={{ background: "#ffffff22", color: "#fff", padding: ".4rem .6rem" }} onClick={onClose}><X size={16} /></button>
+          </div>
+        </div>
+        {err && <div style={{ background: "#fff", color: "var(--coral)", padding: "8px 14px", fontSize: ".84rem" }}>{err}</div>}
+        <div style={{ background: "#fff", borderRadius: "0 0 14px 14px", padding: 16, display: "grid", gap: 16 }}>{dipEl}</div>
+        {/* Còpia fora de pantalla a mida fixa: és la que es converteix en PDF */}
+        <div ref={ref} data-pdf-root style={{ position: "fixed", left: -10000, top: 0, width: 1000, background: "#fff", display: "grid", gap: 16 }}>{dipEl}</div>
+      </div>
+    </div>
+  );
+}
 // Trimestre actiu (coordinació) i tancament de temporada
 function TrimestreBar({ students, evals }) {
   const [want, setWant] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [tancar, setTancar] = useState(false);
+  const [esborrar, setEsborrar] = useState(true);
   const canvia = async () => {
     setBusy(true); setMsg("");
     try { await setTrimestreActiu(want); window.location.reload(); }
@@ -3066,15 +3109,28 @@ function TrimestreBar({ students, evals }) {
   const tanca = async () => {
     setBusy(true); setMsg("");
     try {
-      const res = {};
+      const res = {}; const dips = {};
       for (const st of students) {
-        const g = groupById(st.grupId); const e = evals[evKey(st.id)];
-        if (!g || !e || e.copiat || !Object.keys(e.scores || {}).length) continue;
+        const g = groupById(st.grupId); if (!g) continue;
+        // Diploma final: el del 3r trimestre; si no en té, l'últim que tinga
+        const cur = evals[evKey(st.id)];
+        let e = null, tri = null;
+        if (cur && !cur.copiat && Object.keys(cur.scores || {}).length) { e = cur; tri = TRIMESTRE; }
+        else if (PREV_EVALS[st.id]) { e = PREV_EVALS[st.id]; tri = PREV_EVALS[st.id].trimestre; }
+        if (!e) continue;
         const f = finalRecommendation(g.nivell, e.scores, studentAge(st), e.override || null);
-        res[st.id] = `${RESULT_META[f.result] ? RESULT_META[f.result].label : f.result} · ${f.rec}`;
+        if (tri === 3) res[st.id] = `${RESULT_META[f.result] ? RESULT_META[f.result].label : f.result} · ${f.rec}`;
+        const gd = st.monitorNotes ? { ...g, monitor: st.monitorNotes } : g;
+        dips[st.id] = {
+          trimestre: tri, nivell: g.nivell, scores: e.scores, override: e.override || null, rec: tri === 3 ? f.rec : null,
+          comment: e.comment != null ? e.comment : autoComment(g.nivell, e.scores, st),
+          monitor: gd.monitor || "", dia: g.dia, hora: g.hora, nom: st.nom, naixement: st.naixement || null,
+          items: ITEMS[g.nivell] || [],
+        };
       }
-      const n = await tancarTemporada(res);
-      setMsg(`Temporada ${SEASON} guardada a l'històric (${n} inscripcions).`); setTancar(false);
+      const n = await tancarTemporada(res, dips, esborrar);
+      setMsg(`Temporada ${SEASON} guardada a l'històric (${n} inscripcions).${esborrar ? " Les notes s'han esborrat. Es tornarà a carregar l'app." : ""}`); setTancar(false);
+      if (esborrar) setTimeout(() => window.location.reload(), 2500);
     } catch (e) { setMsg(e.message); }
     setBusy(false);
   };
@@ -3101,7 +3157,11 @@ function TrimestreBar({ students, evals }) {
       )}
       {tancar && (
         <div style={{ marginTop: 10, fontSize: ".83rem", background: "#2f6f9f10", borderRadius: 8, padding: "9px 11px" }}>
-          Es guarda a l'<b>històric</b> el grup, el nivell, els monitors i el resultat del 3r trimestre de cada alumne d'aquesta temporada. Fes-ho a final de temporada, abans de carregar els alumnes nous. Es pot repetir si cal (s'actualitza).
+          Es guarda a l'<b>històric</b> de cada alumne el grup, el nivell, els monitors, el resultat i el <b>diploma del 3r trimestre</b> (recepció el podrà tornar a veure i descarregar en PDF). Fes-ho a final de temporada, quan ja s'hagen enviat els diplomes.
+          <label className="flex items-start gap-2" style={{ marginTop: 8, cursor: "pointer" }}>
+            <input type="checkbox" checked={esborrar} onChange={(e) => setEsborrar(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>Esborrar després les notes dels tres trimestres (els monitors comencen de zero). <b>No es pot desfer</b>, però els diplomes queden a l'històric.</span>
+          </label>
           <div className="flex gap-2" style={{ marginTop: 8 }}>
             <button className="sn-btn sn-btn-dark" style={{ padding: ".4rem .8rem", fontSize: ".8rem" }} disabled={busy} onClick={tanca}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Guardar a l'històric</button>
             <button className="sn-btn sn-btn-ghost" style={{ padding: ".4rem .8rem", fontSize: ".8rem" }} onClick={() => setTancar(false)}>Cancel·lar</button>
@@ -3130,7 +3190,7 @@ function AlumnesGrups({ students, setStudents, me, bump, onGroupSaved }) {
   return (
     <div>
       <SubTabs value={v} onChange={setV} items={[["alumnes", "Alumnes"], ["hist", "Històric"], ["monitors", "Monitors dels grups"]]} />
-      {v === "hist" && <Historic students={students} groupById={groupById} groupMonitors={groupMonitors} extras={EXTRAS} />}
+      {v === "hist" && <Historic students={students} groupById={groupById} groupMonitors={groupMonitors} extras={EXTRAS} DiplomaView={HistDiploma} />}
       {v === "alumnes" && <Recepcio students={students} setStudents={setStudents} me={me} isCoord bump={bump} />}
       {v === "monitors" && <GroupsPanel groups={GROUPS} monitorNames={MONITORS} onSaved={onGroupSaved} />}
     </div>

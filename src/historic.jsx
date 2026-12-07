@@ -1,6 +1,6 @@
 // Històric d'alumnes: temporades, grups, monitors, canvis de grup i diplomes (sense notes)
 import React, { useState, useEffect } from "react";
-import { Search, Loader2, ChevronLeft, History, ArrowRight } from "lucide-react";
+import { Search, Loader2, ChevronLeft, History, ArrowRight, FileText } from "lucide-react";
 import { cercaHistoric, fetchHistoric, SEASON } from "./db.js";
 
 const TRIM = { 1: "1r trimestre", 2: "2n trimestre", 3: "3r trimestre" };
@@ -21,7 +21,8 @@ function GrupLinia({ g, dies, monitors, segon, resultat }) {
   );
 }
 
-export default function Historic({ students, groupById, groupMonitors, extras }) {
+export default function Historic({ students, groupById, groupMonitors, extras, DiplomaView }) {
+  const [dipObert, setDipObert] = useState(null);   // { dip, season }
   const [q, setQ] = useState("");
   const [antics, setAntics] = useState([]);
   const [sel, setSel] = useState(null);        // { id, nom }
@@ -51,7 +52,7 @@ export default function Historic({ students, groupById, groupMonitors, extras })
     const st = students.find((s) => s.id === sel.id);
     const g = st ? groupById(st.grupId) : null;
     const seg = st ? extras.filter((e) => e.studentId === st.id) : [];
-    const temporades = data ? data.temporades.filter((t) => t.season !== SEASON) : [];
+    const temporades = data ? data.temporades : [];
     const perSeason = {};
     temporades.forEach((t) => { (perSeason[t.season] = perSeason[t.season] || []).push(t); });
     const diplomes = data ? data.diplomes : [];
@@ -79,7 +80,7 @@ export default function Historic({ students, groupById, groupMonitors, extras })
 
         {st && (
           <div className="sn-card" style={{ background: "#fff", padding: 16, marginTop: 12 }}>
-            <div style={{ fontWeight: 700 }}>Temporada {SEASON} <span style={{ fontWeight: 500, color: "var(--muted)", fontSize: ".8rem" }}>(actual)</span></div>
+            <div style={{ fontWeight: 700 }}>Inscripció actual <span style={{ fontWeight: 500, color: "var(--muted)", fontSize: ".8rem" }}>(temporada {SEASON})</span></div>
             {g ? <GrupLinia g={g} dies={st.dies} monitors={groupMonitors(g)} /> : <div style={{ fontSize: ".85rem", color: "var(--muted)", paddingTop: 6 }}>Sense grup</div>}
             {seg.map((e) => { const g2 = groupById(e.grupId); return g2 ? <GrupLinia key={e.grupId} g={g2} dies={e.dies} monitors={groupMonitors(g2)} segon /> : null; })}
             {data && data.canvis.length > 0 && (
@@ -111,12 +112,29 @@ export default function Historic({ students, groupById, groupMonitors, extras })
             {perSeason[season].map((t) => (
               <GrupLinia key={t.grup_id} g={{ id: t.grup_id, nivell: t.nivell, dia: t.dia, hora: t.hora }} dies={t.dies} monitors={t.monitors} segon={t.segon_grup} resultat={t.resultat} />
             ))}
-            <div style={{ marginTop: 6 }}><DipList season={season} /></div>
+            {(() => {
+              const amb = perSeason[season].find((t) => t.diploma);
+              const env = (perSeason[season].find((t) => t.enviaments) || {}).enviaments || {};
+              return (
+                <>
+                  {Object.keys(env).sort().map((k) => (
+                    <div key={k} style={{ fontSize: ".8rem", paddingTop: 5 }}><b>{TRIM[k]}</b>: enviat el {fmt(env[k].sent_at)} a {env[k].sent_to}</div>
+                  ))}
+                  {!Object.keys(env).length && <DipList season={season} />}
+                  {amb && DiplomaView && (
+                    <button className="sn-btn sn-btn-dark" style={{ marginTop: 10, padding: ".45rem .85rem", fontSize: ".82rem" }} onClick={() => setDipObert({ dip: amb.diploma, season })}>
+                      <FileText size={15} /> Veure diploma ({TRIM[amb.diploma.trimestre] || "final"})
+                    </button>
+                  )}
+                </>
+              );
+            })()}
           </div>
         ))}
+        {dipObert && DiplomaView && <DiplomaView dip={dipObert.dip} season={dipObert.season} onClose={() => setDipObert(null)} />}
         {data && !st && !temporades.length && <div style={{ marginTop: 12, color: "var(--muted)", fontSize: ".85rem" }}>No hi ha dades d'aquest alumne.</div>}
         {data && st && !temporades.length && (
-          <p style={{ marginTop: 12, color: "var(--muted)", fontSize: ".8rem" }}>Les temporades anteriors apareixeran ací quan coordinació tanque cada temporada (a partir de la 26-27).</p>
+          <p style={{ marginTop: 12, color: "var(--muted)", fontSize: ".8rem" }}>Les temporades tancades (amb el diploma final) apareixeran ací quan coordinació tanque cada temporada, a partir de la 26-27.</p>
         )}
       </div>
     );
