@@ -1002,7 +1002,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
         </div>
         <div className="flex gap-2">
           <button className="sn-btn sn-btn-ghost" onClick={() => setShowAdd(true)}><User size={16} /> Afegir alumne</button>
-          <button className="sn-btn sn-btn-dark" disabled={!gradableStudents.length} style={{ opacity: gradableStudents.length ? 1 : .5 }} onClick={() => setShowDiplomas(true)}><Award size={17} /> Generar diplomes del grup</button>
+          <button className="sn-btn sn-btn-dark" disabled={!gradableStudents.length} style={{ opacity: gradableStudents.length ? 1 : .5 }} onClick={() => setShowDiplomas(true)}><Award size={17} /> Revisar diplomes del grup</button>
         </div>
       </div>
       <div className="sn-card sn-shadow" style={{ overflow: "hidden", background: "#fff" }}>
@@ -1683,7 +1683,7 @@ function SingleDiplomaButton({ student, level, group, scores, recOverride, comme
   const complete = evaluationComplete(level, scores);
   return (
     <>
-      <button className="sn-btn sn-btn-primary w-full justify-center" style={{ opacity: has ? 1 : .5 }} disabled={!has} onClick={() => setOpen(true)}><Award size={17} /> Generar diploma</button>
+      <button className="sn-btn sn-btn-primary w-full justify-center" style={{ opacity: has ? 1 : .5 }} disabled={!has} onClick={() => setOpen(true)}><Award size={17} /> Revisar diploma</button>
       {complete && !e.sentAt && (
         <button className="sn-btn sn-btn-ghost w-full justify-center" style={{ marginTop: 8 }} onClick={() => actions.setReady([student.id], !e.ready)}>
           {e.ready ? <><X size={16} /> Desmarcar diploma llest</> : <><Check size={16} /> Marcar diploma com a llest</>}
