@@ -92,8 +92,10 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
     }
     return [...m.values()].map((f) => ({ email: f.email, nom: f.noms.length > 1 ? f.noms.slice(0, -1).join(", ") + " i " + f.noms[f.noms.length - 1] : f.noms[0] }));
   }, [sel, students]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Més de 100 famílies, o més de les que caben hui: avís general (Broadcast), sense límit diari
-  const general = families.length > 100 || triats.length > restants;
+  // A partir de 10 famílies (o si no caben hui): avís general (Broadcast), que no gasta el límit diari.
+  // Els avisos a 1-9 famílies (sobretot les faltes) ixen un a un, sense enllaç de baixa.
+  const MIN_GENERAL = 10;
+  const general = families.length >= MIN_GENERAL || triats.length > restants;
   const enviarGeneral = async () => {
     setBusy(true); setMsg(null); setProg({ fets: 0, total: null });
     try {
@@ -220,7 +222,7 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
           </div>
           <input className="sn-input" style={{ marginBottom: 8 }} placeholder="Assumpte" value={assumpte} onChange={(e) => { setAssumpte(e.target.value); setConfirm(false); }} />
           <textarea className="sn-input" rows={7} style={{ resize: "vertical" }} placeholder="Missatge" value={text} onChange={(e) => { setText(e.target.value); setConfirm(false); }} />
-          <div style={{ fontSize: ".74rem", color: "var(--muted)", margin: "6px 0 10px" }}>Escriu <b>{"{alumne}"}</b> i es canviarà pel nom de cada xiquet. Cada família rep el seu correu (no veu les adreces de les altres).{!general && " Si tries més de 100 famílies, s'envia com a avís general."}</div>
+          <div style={{ fontSize: ".74rem", color: "var(--muted)", margin: "6px 0 10px" }}>Escriu <b>{"{alumne}"}</b> i es canviarà pel nom de cada xiquet. Cada família rep el seu correu (no veu les adreces de les altres).{!general && " Si tries 10 famílies o més, s'envia com a avís general."}</div>
           <label className="flex items-center gap-2" style={{ fontSize: ".82rem", marginBottom: 10, cursor: "pointer" }}>
             <input type="checkbox" checked={resposta} onChange={(e) => setResposta(e.target.checked)} />
             Les famílies poden respondre este correu{resposta && !replyTo ? " (posa abans l'adreça de la piscina, a dalt)" : ""}
