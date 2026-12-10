@@ -3,7 +3,7 @@
 // en què s'ha passat llista) ixen en roig i al principi.
 import React, { useState, useEffect, useMemo } from "react";
 import { Search, Loader2, Send, Check, AlertTriangle, Mail, Pencil, X, CheckSquare, Square, Bell } from "lucide-react";
-import { fetchCorreusAvui, fetchFaltes, fetchUltimsAvisos, fetchConfig, saveConfig, enviarAvis } from "./db.js";
+import { fetchCorreusAvui, fetchFaltes, fetchUltimsAvisos, fetchConfig, saveConfig, enviarAvis, enviarAvisGeneral } from "./db.js";
 
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 const MIN_FALTES = 5;
@@ -35,6 +35,7 @@ export default function Avisos({ students, groupById, grupText }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok, t }
   const [loading, setLoading] = useState(true);
+  const [prog, setProg] = useState(null); // progrés de la preparació de l'avís general
 
   const carregar = async () => {
     try {
@@ -70,7 +71,34 @@ export default function Avisos({ students, groupById, grupText }) {
   const nomesUn = (s) => { setSel(new Set([s.id])); if (!text) plantilla(faltes[s.id] ? "faltes" : "general"); setConfirm(false); setTimeout(() => document.getElementById("avis-compose")?.scrollIntoView({ behavior: "smooth" }), 50); };
 
   const triats = students.filter((s) => sel.has(s.id) && ambCorreu(s));
+  // Famílies (adreces) diferents: els germans comparteixen correu
+  const families = useMemo(() => {
+    const m = new Map();
+    for (const s of triats) {
+      const e = s.email.trim().toLowerCase(); const n = s.nom.trim().split(/\s+/)[0];
+      if (!m.has(e)) m.set(e, { email: e, noms: [] });
+      if (!m.get(e).noms.includes(n)) m.get(e).noms.push(n);
+    }
+    return [...m.values()].map((f) => ({ email: f.email, nom: f.noms.length > 1 ? f.noms.slice(0, -1).join(", ") + " i " + f.noms[f.noms.length - 1] : f.noms[0] }));
+  }, [sel, students]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Més de 100 famílies, o més de les que caben hui: avís general (Broadcast), sense límit diari
+  const general = families.length > 100 || triats.length > restants;
+  const enviarGeneral = async () => {
+    setBusy(true); setMsg(null); setProg({ fets: 0, total: null });
+    try {
+      const r = await enviarAvisGeneral({
+        families, subject: assumpte, message: text,
+        alumnes: triats.map((s) => ({ studentId: s.id, to: s.email.trim() })),
+        onProgress: (fets, total) => setProg({ fets, total }),
+      });
+      setMsg({ ok: true, t: `Avís general enviat a ${families.length} famíli${families.length === 1 ? "a" : "es"}.${r.baixes ? ` ${r.baixes} s'havien donat de baixa dels avisos generals i no el rebran.` : ""}` });
+      setSel(new Set()); setConfirm(false);
+    } catch (e) { setMsg({ ok: false, t: e.message }); }
+    setProg(null); setBusy(false);
+    carregar();
+  };
   const enviar = async () => {
+    if (general) return enviarGeneral();
     setBusy(true); setMsg(null);
     const recipients = triats.map((s) => ({ studentId: s.id, to: s.email.trim(), alumne: s.nom.trim().split(/\s+/)[0] }));
     let fets = 0;
@@ -167,18 +195,23 @@ export default function Avisos({ students, groupById, grupText }) {
       {sel.size > 0 && (
         <div id="avis-compose" className="sn-card sn-shadow" style={{ background: "#fff", padding: 14, position: "sticky", bottom: 10 }}>
           <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-            <b style={{ fontSize: ".9rem" }}>Avís per a {triats.length} famíli{triats.length === 1 ? "a" : "es"}</b>
+            <b style={{ fontSize: ".9rem" }}>Avís per a {general ? families.length : triats.length} famíli{(general ? families.length : triats.length) === 1 ? "a" : "es"}</b>
             <div className="flex gap-1.5">
               {Object.entries(PLANTILLES).map(([k, p]) => <button key={k} className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .6rem", fontSize: ".74rem" }} onClick={() => plantilla(k)}>{p.nom}</button>)}
             </div>
           </div>
           <input className="sn-input" style={{ marginBottom: 8 }} placeholder="Assumpte" value={assumpte} onChange={(e) => { setAssumpte(e.target.value); setConfirm(false); }} />
           <textarea className="sn-input" rows={7} style={{ resize: "vertical" }} placeholder="Missatge" value={text} onChange={(e) => { setText(e.target.value); setConfirm(false); }} />
-          <div style={{ fontSize: ".74rem", color: "var(--muted)", margin: "6px 0 10px" }}>Escriu <b>{"{alumne}"}</b> i es canviarà pel nom de cada xiquet. Cada família rep el seu correu (no veu les adreces de les altres).</div>
-          {triats.length > restants && <div style={{ fontSize: ".8rem", color: "var(--coral)", marginBottom: 8 }}>Hui només es poden enviar {restants} correus més. Tria menys famílies o espera a demà.</div>}
+          <div style={{ fontSize: ".74rem", color: "var(--muted)", margin: "6px 0 10px" }}>Escriu <b>{"{alumne}"}</b> i es canviarà pel nom de cada xiquet. Cada família rep el seu correu (no veu les adreces de les altres).{!general && " Si tries més de 100 famílies, s'envia com a avís general."}</div>
+          {general && (
+            <div style={{ fontSize: ".8rem", background: "#2f6f9f12", color: "#22557a", borderRadius: 8, padding: "8px 10px", marginBottom: 10 }}>
+              <b>Avís general a {families.length} famíli{families.length === 1 ? "a" : "es"}.</b> S'envia tot de colp com a enviament massiu i no gasta el límit de {quota.limit} correus diaris. Els germans reben un sol correu ({"{alumne}"} posarà els noms de tots dos). Porta al final un enllaç per a donar-se de baixa dels avisos generals (els diplomes els continuaran rebent).
+            </div>
+          )}
+          {prog && <div style={{ fontSize: ".8rem", color: "var(--muted)", marginBottom: 8 }}>Preparant la llista de famílies{prog.total ? `: ${prog.fets} de ${prog.total}` : "…"} (pot tardar un minut)</div>}
           {!confirm ? (
-            <button className="sn-btn sn-btn-primary w-full justify-center" disabled={!assumpte.trim() || !text.trim() || !triats.length || triats.length > restants} style={{ opacity: assumpte.trim() && text.trim() && triats.length && triats.length <= restants ? 1 : .5 }} onClick={() => setConfirm(true)}>
-              <Send size={16} /> Enviar a {triats.length} famíli{triats.length === 1 ? "a" : "es"}
+            <button className="sn-btn sn-btn-primary w-full justify-center" disabled={!assumpte.trim() || !text.trim() || !triats.length} style={{ opacity: assumpte.trim() && text.trim() && triats.length ? 1 : .5 }} onClick={() => setConfirm(true)}>
+              <Send size={16} /> {general ? `Enviar avís general a ${families.length} famíli${families.length === 1 ? "a" : "es"}` : `Enviar a ${triats.length} famíli${triats.length === 1 ? "a" : "es"}`}
             </button>
           ) : (
             <div className="flex gap-2">

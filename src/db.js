@@ -434,7 +434,7 @@ export async function fetchFaltes(minim = 5) {
 export async function fetchUltimsAvisos() {
   const out = {}; const PAGE = 1000;
   for (let i = 0; ; i += PAGE) {
-    const { data, error } = await supabase.from("correus_enviats").select("student_id, at, assumpte").eq("tipus", "avis").order("at", { ascending: false }).range(i, i + PAGE - 1);
+    const { data, error } = await supabase.from("correus_enviats").select("student_id, at, assumpte").in("tipus", ["avis", "avis_general"]).order("at", { ascending: false }).range(i, i + PAGE - 1);
     if (error) break;
     for (const r of data) if (r.student_id && !out[r.student_id]) out[r.student_id] = { at: r.at, assumpte: r.assumpte };
     if (data.length < PAGE) break;
@@ -448,6 +448,30 @@ export async function fetchConfig(claus) {
 export async function saveConfig(clau, valor) {
   const { error } = await supabase.from("configuracio").upsert({ clau, valor, updated_at: new Date().toISOString() });
   if (error) throw new Error("No s'ha pogut guardar: " + error.message);
+}
+async function postApi(path, body) {
+  const token = await getAccessToken();
+  let res;
+  try {
+    res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  } catch { throw new Error("Sense connexió amb el servidor."); }
+  let data = {}; try { data = await res.json(); } catch {}
+  if (!res.ok) throw new Error(data.error || `Error del servidor (${res.status})`);
+  return data;
+}
+/** Avís general per Broadcast: prepara la llista de Resend a poc a poc i després l'envia.
+ *  families: [{ email, nom }] · alumnes: [{ studentId, to }] · onProgress(fets, total) */
+export async function enviarAvisGeneral({ families, alumnes, subject, message, onProgress }) {
+  let total = null, baixes = 0;
+  for (let i = 0; i < 60; i++) {
+    const r = await postApi("/api/send-broadcast", { action: "sync", families });
+    if (total == null) total = r.queden;
+    baixes = r.baixes || 0;
+    if (onProgress) onProgress(total - r.queden, total);
+    if (!r.queden) break;
+  }
+  await postApi("/api/send-broadcast", { action: "send", subject, message, alumnes });
+  return { baixes };
 }
 export async function enviarAvis({ recipients, subject, message }) {
   const token = await getAccessToken();
