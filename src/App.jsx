@@ -1374,7 +1374,7 @@ async function drawAigua(canvas, { nom, cognoms, level, txt, monitor }) {
   ctx.drawImage(la, x, ly + (lpH - laH) / 2, laW, laH);
   const cx = AIGUA_W / 2; const navy = "#0B3F7A";
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = navy; ctx.font = "500 54px Outfit, sans-serif"; spacedText(ctx, "DIPLOMA D'APROFITAMENT", cx, 365, 16);
+  ctx.fillStyle = navy; ctx.font = "500 54px Outfit, sans-serif"; spacedText(ctx, "DIPLOMA DE RECONEIXEMENT", cx, 365, 16);
   ctx.fillStyle = "#1f5c9e"; ctx.font = "400 42px Outfit, sans-serif"; ctx.fillText("atorgat a", cx, 425);
   ctx.fillStyle = navy; ctx.font = "700 124px Fraunces, Georgia, serif"; ctx.fillText(nom, cx, 555, 1200);
   let y = 555;
@@ -1434,7 +1434,7 @@ function DiplomaFrontClassic({ student, level, group, comment }) {
 
       {/* Cos central */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "4px 0", position: "relative", zIndex: 2 }}>
-        <div style={{ fontSize: ".95rem", letterSpacing: ".26em", textTransform: "uppercase", color: t.c, marginBottom: 12, fontWeight: 600 }}>Diploma d'aprofitament</div>
+        <div style={{ fontSize: ".95rem", letterSpacing: ".26em", textTransform: "uppercase", color: t.c, marginBottom: 12, fontWeight: 600 }}>Diploma de reconeixement</div>
         <div style={{ fontSize: ".9rem", color: "#6b7680", marginBottom: 4 }}>Atorgat a</div>
         <div className="sn-serif" style={{ fontSize: "3.3rem", fontWeight: 700, color: "var(--deep)", lineHeight: 1.05 }}>{nom}</div>
         {cognoms && <div className="sn-serif" style={{ fontSize: "1.9rem", fontWeight: 400, color: "#3a4750", lineHeight: 1.1, marginTop: 4 }}>{cognoms}</div>}
