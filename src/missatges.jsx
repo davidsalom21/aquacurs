@@ -9,6 +9,23 @@ import { fetchUsuaris, fetchMissatges, enviarMissatge, marcarLlegit, esborrarMis
 const ROL_GRUP = { coord_nat: "Coordinació", coord_gen: "Coordinació", recepcio: "Recepció", monitor: "Monitors" };
 const fmt = (iso) => { try { const d = new Date(iso); const avui = new Date(); return d.toDateString() === avui.toDateString() ? d.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("ca-ES", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
 
+// Text del missatge. Les sessions enviades des de Metodologia porten títols «▸ …» que es pinten en color.
+function TextMissatge({ text, style }) {
+  const lines = String(text || "").split("\n");
+  if (!lines.some((l) => l.startsWith("▸ ") || l.startsWith("SESSIÓ · "))) return <div style={{ whiteSpace: "pre-wrap", ...style }}>{text}</div>;
+  return (
+    <div style={style}>
+      {lines.map((l, i) => {
+        if (l.startsWith("SESSIÓ · ")) return <div key={i} style={{ fontWeight: 800, fontSize: "1.05rem", color: "var(--deep)", marginTop: i ? 6 : 0 }}>{l}</div>;
+        if (l.startsWith("▸ ")) return <div key={i} style={{ fontSize: ".78rem", letterSpacing: ".08em", fontWeight: 800, color: "#12B0A0", marginTop: 12, marginBottom: 2 }}>{l.slice(2)}</div>;
+        if (l.startsWith("• ")) return <div key={i} style={{ paddingLeft: 14, textIndent: -10, marginTop: 4 }}>• {l.slice(2)}</div>;
+        if (/^(Objectiu|Material): /.test(l)) return <div key={i} style={{ fontSize: ".84rem", color: "var(--muted)" }}><b style={{ color: "var(--ink)" }}>{l.split(":")[0]}:</b>{l.slice(l.indexOf(":") + 1)}</div>;
+        return <div key={i} style={{ whiteSpace: "pre-wrap", minHeight: l ? undefined : 8 }}>{l}</div>;
+      })}
+    </div>
+  );
+}
+
 export function Missatges({ me, onUnreadChange }) {
   const [msgs, setMsgs] = useState(null);
   const [err, setErr] = useState("");
@@ -66,11 +83,11 @@ export function Missatges({ me, onUnreadChange }) {
             De <b style={{ color: "var(--ink)" }}>{m.de === me.id ? "tu" : m.de_nom}</b> · Per a {m.dest.map((d) => (d.user_id === me.id ? "tu" : d.nom)).join(", ")} · {fmt(m.created_at)}
           </div>
           {m.de === me.id && <div style={{ fontSize: ".74rem", color: "var(--muted)", marginTop: 4 }}>{m.dest.map((d) => `${d.nom}: ${d.llegit_at ? "llegit " + fmt(d.llegit_at) : "encara no l'ha llegit"}`).join(" · ")}</div>}
-          <div style={{ whiteSpace: "pre-wrap", marginTop: 14, lineHeight: 1.55, fontSize: ".95rem" }}>{m.text}</div>
+          <TextMissatge text={m.text} style={{ marginTop: 14, lineHeight: 1.55, fontSize: ".95rem" }} />
           {original && (
             <div style={{ marginTop: 14, borderLeft: "3px solid var(--line)", paddingLeft: 10, fontSize: ".82rem", color: "var(--muted)" }}>
               <div>En resposta a «{original.assumpte || "(sense assumpte)"}» de {original.de === me.id ? "tu" : original.de_nom}:</div>
-              <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{original.text}</div>
+              <TextMissatge text={original.text} style={{ marginTop: 4 }} />
             </div>
           )}
           <div className="flex gap-2 flex-wrap" style={{ marginTop: 16 }}>
