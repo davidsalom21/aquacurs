@@ -10,6 +10,7 @@
      SUPABASE_SECRET_KEY  Clau secreta de Supabase (per a comprovar que qui envia és de coordinació)
    ============================================================ */
 import { adminClient, getCaller, isCoordRole } from "../lib/supa.js";
+import { mailConfig, sentToday, logSent } from "../lib/correus.js";
 
 const MAX_PDF_B64 = 3_000_000; // ~2,2 MB de PDF (límit de Vercel: 4,5 MB per petició)
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
@@ -23,7 +24,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Mètode no permés." });
   }
 
-  const { RESEND_API_KEY, MAIL_FROM, MAIL_REPLY_TO } = process.env;
+  const { RESEND_API_KEY, MAIL_FROM } = process.env;
   const admin = adminClient();
   if (!RESEND_API_KEY || !MAIL_FROM || !admin) {
     return res.status(500).json({ error: "El servidor no està configurat (falten variables d'entorn a Vercel)." });
@@ -49,6 +50,12 @@ export default async function handler(req, res) {
   if (!studentName) return res.status(400).json({ error: "Falta el nom de l'alumne." });
   if (!pdfBase64.startsWith("JVBER")) return res.status(400).json({ error: "El fitxer adjunt no és un PDF." });
   if (pdfBase64.length > MAX_PDF_B64) return res.status(413).json({ error: "El PDF és massa gran." });
+
+  // Límit diari del pla gratuït de Resend
+  const cfg = await mailConfig(admin);
+  if ((await sentToday(admin)) >= cfg.limit) {
+    return res.status(429).json({ error: `Límit diari de ${cfg.limit} correus arribat. Es podran enviar més demà` });
+  }
 
   const subject = `Diploma de natació de ${studentName} · ${trimNom} · Temporada ${season}`;
   const text =
@@ -77,7 +84,7 @@ Piscina Municipal de Carcaixent`;
     html,
     attachments: [{ filename, content: pdfBase64 }],
   };
-  if (MAIL_REPLY_TO) payload.reply_to = MAIL_REPLY_TO;
+  if (cfg.replyTo) payload.reply_to = cfg.replyTo;
 
   let r;
   try {
@@ -98,6 +105,7 @@ Piscina Municipal de Carcaixent`;
     return res.status(r.status === 429 ? 429 : 502).json({ error: r.status === 429 ? `Límit d'enviaments: ${msg}` : `Resend: ${msg}` });
   }
   // Es deixa constància de l'enviament a la base de dades
+  await logSent(admin, [{ tipus: "diploma", student_id: studentId, destinatari: to, assumpte: subject, per: caller.nom }]);
   if (studentId) {
     await admin.from("evaluations").update({ sent_at: new Date().toISOString(), sent_to: to }).eq("season", season || "26-27").eq("trimestre", trimestre).eq("student_id", studentId);
   }

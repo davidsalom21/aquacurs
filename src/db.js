@@ -418,3 +418,44 @@ export async function tancarTemporada(resultats, diplomes, esborrar) {
   if (error) throw new Error("No s'ha pogut tancar la temporada: " + error.message);
   return data;
 }
+
+/* ---------------- Correus i avisos a les famílies (coordinació) ---------------- */
+export async function fetchCorreusAvui() {
+  const { data, error } = await supabase.rpc("correus_avui");
+  if (error || !data) return { enviats: 0, limit: 100 };
+  return data;
+}
+export async function fetchFaltes(minim = 5) {
+  const { data, error } = await supabase.rpc("faltes_seguides", { minim });
+  if (error) throw new Error("No s'han pogut carregar les faltes.");
+  return data || [];
+}
+/** Últim avís enviat a cada alumne: { sid: { at, assumpte } } */
+export async function fetchUltimsAvisos() {
+  const out = {}; const PAGE = 1000;
+  for (let i = 0; ; i += PAGE) {
+    const { data, error } = await supabase.from("correus_enviats").select("student_id, at, assumpte").eq("tipus", "avis").order("at", { ascending: false }).range(i, i + PAGE - 1);
+    if (error) break;
+    for (const r of data) if (r.student_id && !out[r.student_id]) out[r.student_id] = { at: r.at, assumpte: r.assumpte };
+    if (data.length < PAGE) break;
+  }
+  return out;
+}
+export async function fetchConfig(claus) {
+  const { data } = await supabase.from("configuracio").select("clau, valor").in("clau", claus);
+  const o = {}; (data || []).forEach((r) => { o[r.clau] = r.valor; }); return o;
+}
+export async function saveConfig(clau, valor) {
+  const { error } = await supabase.from("configuracio").upsert({ clau, valor, updated_at: new Date().toISOString() });
+  if (error) throw new Error("No s'ha pogut guardar: " + error.message);
+}
+export async function enviarAvis({ recipients, subject, message }) {
+  const token = await getAccessToken();
+  let res;
+  try {
+    res = await fetch("/api/send-notice", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ recipients, subject, message }) });
+  } catch { const e = new Error("Sense connexió amb el servidor."); e.status = 0; throw e; }
+  let data = {}; try { data = await res.json(); } catch {}
+  if (!res.ok) { const e = new Error(data.error || `Error del servidor (${res.status})`); e.status = res.status; e.restants = data.restants; throw e; }
+  return data;
+}
