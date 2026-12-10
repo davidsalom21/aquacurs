@@ -14,7 +14,7 @@ const PLANTILLES = {
   faltes: {
     nom: "Faltes d'assistència",
     assumpte: "{alumne} no està venint a natació",
-    text: "Bon dia,\n\nUs escrivim des de la Piscina Municipal de Carcaixent perquè {alumne} no ha vingut a les últimes classes del curs de natació.\n\nVa tot bé? Si ha passat alguna cosa o voleu donar-lo de baixa, us agrairíem que ens ho comunicàreu responent a este correu o a la recepció de la piscina.\n\nMoltes gràcies.",
+    text: "Bon dia,\n\nUs escrivim des de la Piscina Municipal de Carcaixent perquè {alumne} no ha vingut a les últimes classes del curs de natació.\n\nVa tot bé? Quan pugueu, passeu per la recepció de la piscina o poseu-vos en contacte amb nosaltres.\n\nMoltes gràcies.",
   },
   general: { nom: "Avís general", assumpte: "", text: "Bon dia,\n\n\n\nMoltes gràcies." },
 };
