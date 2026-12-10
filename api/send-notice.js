@@ -33,6 +33,7 @@ export default async function handler(req, res) {
   if (restants <= 0) return res.status(429).json({ error: `Límit diari de ${cfg.limit} correus arribat. Es podran enviar més demà`, restants: 0 });
   if (recipients.length > restants) return res.status(429).json({ error: `Hui només es poden enviar ${restants} correus més (límit de ${cfg.limit} al dia).`, restants });
 
+  const resposta = body.permetreResposta !== false;
   const fill = (t, r) => t.replace(/\{alumne\}/g, r.alumne || "el vostre fill/a");
   const payloads = recipients.map((r) => {
     const txt = fill(message, r);
@@ -40,10 +41,10 @@ export default async function handler(req, res) {
       from: MAIL_FROM,
       to: [r.to],
       subject: fill(subject, r),
-      text: `${txt}\n\nPiscina Municipal de Carcaixent`,
-      html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#23303a;max-width:560px">${esc(txt).replace(/\n/g, "<br>")}<p style="color:#5a6670;margin-top:18px">Piscina Municipal de Carcaixent</p></div>`,
+      text: `${txt}\n\nPiscina Municipal de Carcaixent${resposta ? "" : "\n\nEste correu no admet respostes. Per a qualsevol dubte, adreceu-vos a la recepció de la piscina."}`,
+      html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#23303a;max-width:560px">${esc(txt).replace(/\n/g, "<br>")}<p style="color:#5a6670;margin-top:18px">Piscina Municipal de Carcaixent</p>${resposta ? "" : `<p style="color:#9aa5ad;font-size:12px">Este correu no admet respostes. Per a qualsevol dubte, adreceu-vos a la recepció de la piscina.</p>`}</div>`,
     };
-    if (cfg.replyTo) p.reply_to = cfg.replyTo;
+    if (resposta && cfg.replyTo) p.reply_to = cfg.replyTo;
     return p;
   });
 

@@ -19,10 +19,14 @@ const PLANTILLES = {
   general: { nom: "Avís general", assumpte: "", text: "Bon dia,\n\n\n\nMoltes gràcies." },
 };
 
-export default function Avisos({ students, groupById, grupText }) {
+const DIES = [["dl", "Dl", "dilluns"], ["dm", "Dt", "dimarts"], ["dx", "Dc", "dimecres"], ["dj", "Dj", "dijous"], ["dv", "Dv", "divendres"], ["ds", "Ds", "dissabte"]];
+
+export default function Avisos({ students, groupById, grupText, extras = [] }) {
   const [q, setQ] = useState("");
   const [grup, setGrup] = useState("");
   const [nomesFaltes, setNomesFaltes] = useState(false);
+  const [dia, setDia] = useState("");            // filtre: alumnes que vénen eixe dia
+  const [resposta, setResposta] = useState(true); // les famílies poden respondre
   const [faltes, setFaltes] = useState({});
   const [avisos, setAvisos] = useState({});
   const [quota, setQuota] = useState({ enviats: 0, limit: 100 });
@@ -53,11 +57,18 @@ export default function Avisos({ students, groupById, grupText }) {
     return ids.map((id) => groupById(id)).filter(Boolean).sort((a, b) => a.id - b.id);
   }, [students]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Ve eixe dia? Grup principal (tenint en compte si només ve un dels dos dies) o segon grup
+  const vePerDia = (s, d) => {
+    const g = groupById(s.grupId);
+    if (g && (g.diesSetmana || []).includes(d) && (!s.dies || !s.dies.length || s.dies.includes(d))) return true;
+    return extras.some((e) => e.studentId === s.id && (() => { const g2 = groupById(e.grupId); return g2 && (g2.diesSetmana || []).includes(d) && (!e.dies || !e.dies.length || e.dies.includes(d)); })());
+  };
   const nq = norm(q.trim());
   const llista = students
     .filter((s) => !nq || norm(s.nom).includes(nq) || norm(s.email).includes(nq) || String(s.id) === q.trim())
     .filter((s) => !grup || String(s.grupId) === grup)
     .filter((s) => !nomesFaltes || faltes[s.id])
+    .filter((s) => !dia || vePerDia(s, dia))
     .sort((a, b) => ((faltes[b.id]?.faltes || 0) - (faltes[a.id]?.faltes || 0)) || a.nom.localeCompare(b.nom));
   const ambCorreu = (s) => EMAIL_RE.test((s.email || "").trim());
   const seleccionables = llista.filter(ambCorreu);
@@ -87,7 +98,7 @@ export default function Avisos({ students, groupById, grupText }) {
     setBusy(true); setMsg(null); setProg({ fets: 0, total: null });
     try {
       const r = await enviarAvisGeneral({
-        families, subject: assumpte, message: text,
+        families, subject: assumpte, message: text, permetreResposta: resposta,
         alumnes: triats.map((s) => ({ studentId: s.id, to: s.email.trim() })),
         onProgress: (fets, total) => setProg({ fets, total }),
       });
@@ -104,7 +115,7 @@ export default function Avisos({ students, groupById, grupText }) {
     let fets = 0;
     try {
       for (let i = 0; i < recipients.length; i += 100) {
-        const r = await enviarAvis({ recipients: recipients.slice(i, i + 100), subject: assumpte, message: text });
+        const r = await enviarAvis({ recipients: recipients.slice(i, i + 100), subject: assumpte, message: text, permetreResposta: resposta });
         fets += r.enviats || 0;
       }
       setMsg({ ok: true, t: `Avís enviat a ${fets} famíli${fets === 1 ? "a" : "es"}.` });
@@ -159,6 +170,13 @@ export default function Avisos({ students, groupById, grupText }) {
           {grups.map((g) => <option key={g.id} value={g.id}>{g.id} · {g.nivell} · {g.dia} {g.hora}</option>)}
         </select>
       </div>
+      <div className="flex items-center gap-1.5 flex-wrap mb-2" style={{ fontSize: ".8rem" }}>
+        <span style={{ color: "var(--muted)", marginRight: 2 }}>Per dia:</span>
+        <button className={`sn-btn ${!dia ? "sn-btn-dark" : "sn-btn-ghost"}`} style={{ padding: ".3rem .6rem", fontSize: ".76rem" }} onClick={() => setDia("")}>Tots</button>
+        {DIES.map(([k, l, n]) => (
+          <button key={k} title={`Alumnes que vénen el ${n}`} className={`sn-btn ${dia === k ? "sn-btn-dark" : "sn-btn-ghost"}`} style={{ padding: ".3rem .6rem", fontSize: ".76rem" }} onClick={() => { setDia(dia === k ? "" : k); setGrup(""); }}>{l}</button>
+        ))}
+      </div>
       <div className="flex items-center gap-3 flex-wrap mb-3" style={{ fontSize: ".82rem" }}>
         <button className="sn-btn sn-btn-ghost" style={{ padding: ".35rem .7rem", fontSize: ".8rem" }} disabled={!seleccionables.length} onClick={marcarTots}>
           {totsMarcats ? <CheckSquare size={15} /> : <Square size={15} />} {totsMarcats ? "Desmarcar tots" : `Marcar tots (${seleccionables.length})`}
@@ -203,6 +221,11 @@ export default function Avisos({ students, groupById, grupText }) {
           <input className="sn-input" style={{ marginBottom: 8 }} placeholder="Assumpte" value={assumpte} onChange={(e) => { setAssumpte(e.target.value); setConfirm(false); }} />
           <textarea className="sn-input" rows={7} style={{ resize: "vertical" }} placeholder="Missatge" value={text} onChange={(e) => { setText(e.target.value); setConfirm(false); }} />
           <div style={{ fontSize: ".74rem", color: "var(--muted)", margin: "6px 0 10px" }}>Escriu <b>{"{alumne}"}</b> i es canviarà pel nom de cada xiquet. Cada família rep el seu correu (no veu les adreces de les altres).{!general && " Si tries més de 100 famílies, s'envia com a avís general."}</div>
+          <label className="flex items-center gap-2" style={{ fontSize: ".82rem", marginBottom: 10, cursor: "pointer" }}>
+            <input type="checkbox" checked={resposta} onChange={(e) => setResposta(e.target.checked)} />
+            Les famílies poden respondre este correu{resposta && !replyTo ? " (posa abans l'adreça de la piscina, a dalt)" : ""}
+          </label>
+          {!resposta && <div style={{ fontSize: ".76rem", color: "var(--muted)", marginTop: -6, marginBottom: 10 }}>El correu dirà que no admet respostes i que per a dubtes vagen a recepció.</div>}
           {general && (
             <div style={{ fontSize: ".8rem", background: "#2f6f9f12", color: "#22557a", borderRadius: 8, padding: "8px 10px", marginBottom: 10 }}>
               <b>Avís general a {families.length} famíli{families.length === 1 ? "a" : "es"}.</b> S'envia tot de colp com a enviament massiu i no gasta el límit de {quota.limit} correus diaris. Els germans reben un sol correu ({"{alumne}"} posarà els noms de tots dos). Porta al final un enllaç per a donar-se de baixa dels avisos generals (els diplomes els continuaran rebent).

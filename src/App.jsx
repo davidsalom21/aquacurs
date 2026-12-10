@@ -850,7 +850,7 @@ function AppConnected() {
         {activeTab === "msg" && <Missatges me={me} onUnreadChange={setUnread} />}
         {activeTab === "meto" && <Metodologia defaultLevel={(GROUPS.find((g) => isMonitorOf(g, me.nom)) || {}).nivell} />}
         {activeTab === "asis" && <Calendari me={me} isCoord />}
-        {activeTab === "avis" && <Avisos students={students} groupById={groupById} grupText={(st) => { const g = groupById(st.grupId); return g ? `${numAlumne(st, g)} · ${g.nivell} · ${g.dia} ${g.hora}` : "sense grup"; }} />}
+        {activeTab === "avis" && <Avisos students={students} groupById={groupById} extras={EXTRAS} grupText={(st) => { const g = groupById(st.grupId); return g ? `${numAlumne(st, g)} · ${g.nivell} · ${g.dia} ${g.hora}` : "sense grup"; }} />}
         {activeTab === "hist" && <Historic students={students} groupById={groupById} groupMonitors={groupMonitors} extras={EXTRAS} DiplomaView={HistDiploma} />}
         {activeTab === "recep" && <Recepcio students={students} setStudents={setStudents} me={me} isCoord={isCoordRole(role)} bump={() => setGroupsVer((v) => v + 1)} />}
       </main>
@@ -1710,6 +1710,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
   const [quota, setQuota] = useState(null);
+  const [resposta, setResposta] = useState(true);   // les famílies poden respondre el correu
   useEffect(() => { fetchCorreusAvui().then(setQuota); }, []);
   const [resend, setResend] = useState(false);
   const [includeNotReady, setIncludeNotReady] = useState(false);
@@ -1752,7 +1753,7 @@ function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
         const lv = r.level || level;
         const rec = finalRecommendation(lv, r.scores, studentAge(r.student), r.recOverride).rec;
         const accessToken = await getAccessToken();
-        await sendDiplomaEmail({ accessToken, studentId: sid > 0 ? sid : null, to: r.email, studentName: r.student.nom, level: lv, recommended: showRec() ? rec : "", season: SEASON_LABEL, trimestre: TRIMESTRE, pdfBase64 });
+        await sendDiplomaEmail({ accessToken, studentId: sid > 0 ? sid : null, to: r.email, studentName: r.student.nom, level: lv, recommended: showRec() ? rec : "", season: SEASON_LABEL, trimestre: TRIMESTRE, pdfBase64, permetreResposta: resposta });
         onSent(sid, r.email);
         setStatus((p) => ({ ...p, [sid]: { s: "ok" } }));
       } catch (err) {
@@ -1807,6 +1808,9 @@ function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
 
         <div style={{ fontSize: ".78rem", color: "var(--muted)", marginBottom: 10, display: "grid", gap: 4 }}>
           {quota && <div>Hui s'han enviat {quota.enviats} de {quota.limit} correus possibles.</div>}
+          <label className="flex items-center gap-2" style={{ cursor: "pointer", color: "var(--ink)" }}>
+            <input type="checkbox" checked={resposta} disabled={running} onChange={(e) => setResposta(e.target.checked)} /> Les famílies poden respondre este correu
+          </label>
           {quota && toSend.length > restants && <div style={{ color: "var(--coral)", fontWeight: 600 }}>{restants ? `Hui només se'n poden enviar ${restants}. S'enviaran els primers ${restants} i la resta demà (els ja enviats no es repeteixen).` : "Hui ja s'ha arribat al límit de correus. Demà es podran enviar."}</div>}
           {noEmail > 0 && <div>{noEmail} sense email vàlid (no s'enviaran).</div>}
           {incomplete > 0 && <div>{incomplete} amb l'avaluació incompleta (no s'enviaran).</div>}
@@ -3212,13 +3216,80 @@ function TrimestreBar({ students, evals }) {
     </div>
   );
 }
+// Dades per a enviar el diploma d'un alumne (qualsevol grup)
+function diplomaEntry(s, evals) {
+  const g = groupById(s.grupId); const e = evals[evKey(s.id)] || {};
+  const sc = e.scores || {};
+  const gd = s.monitorNotes ? { ...g, monitor: s.monitorNotes } : g;
+  return {
+    student: s, level: g.nivell, group: gd, scores: sc, recOverride: e.override || null,
+    comment: "comment" in e && e.comment != null ? e.comment : autoComment(g.nivell, sc, s),
+    complete: evaluationComplete(g.nivell, sc), ready: !!e.ready, sentAt: e.sentAt || null,
+  };
+}
+// Ordre fix «a l'atzar» (sempre el mateix per a cada alumne), per a repartir-los en tandes
+const ordreTanda = (id) => (Math.imul(id, 2654435761) >>> 0) ^ (id * 40503);
+const MIDA_TANDA = 100;
+// Enviar diplomes per tandes de 100 alumnes (una tanda al dia cap dins del límit del pla gratuït)
+function TandesDiplomes({ students, evals, setEvals }) {
+  const [obert, setObert] = useState(null);
+  const actions = makeDiplomaActions(evals, setEvals);
+  const tandes = useMemo(() => {
+    const ok = students.filter((s) => groupById(s.grupId)).sort((a, b) => ordreTanda(a.id) - ordreTanda(b.id));
+    const out = [];
+    for (let i = 0; i < ok.length; i += MIDA_TANDA) out.push(ok.slice(i, i + MIDA_TANDA));
+    return out;
+  }, [students]);
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return (
+    <div>
+      <h2 className="sn-display" style={{ fontSize: "1.4rem", fontWeight: 800, marginBottom: 4 }}>Enviar per tandes</h2>
+      <p style={{ color: "var(--muted)", fontSize: ".85rem", marginBottom: 14 }}>Tots els alumnes repartits a l'atzar en tandes de {MIDA_TANDA}. Cada tanda és sempre la mateixa. Com que el pla gratuït permet {MIDA_TANDA} correus al dia, envia una tanda cada dia. Només s'envien els diplomes revisats que encara no s'han enviat.</p>
+      <div style={{ display: "grid", gap: 10 }}>
+        {tandes.map((t, i) => {
+          const c = { revisats: 0, enviats: 0, pendents: 0, senseCorreu: 0 };
+          t.forEach((s) => {
+            const e = evals[evKey(s.id)] || {};
+            if (!EMAIL.test((s.email || "").trim())) c.senseCorreu++;
+            if (e.sentAt) c.enviats++; else if (e.ready && !e.copiat) c.revisats++; else c.pendents++;
+          });
+          const fet = c.enviats === t.length - c.senseCorreu && c.enviats > 0;
+          return (
+            <div key={i} className="sn-card" style={{ background: "#fff", padding: "12px 14px", borderLeft: `4px solid ${fet ? "var(--aqua)" : c.revisats ? "#E2A23A" : "var(--line)"}` }}>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                  <div style={{ fontWeight: 700 }}>Tanda {i + 1} <span style={{ fontWeight: 500, color: "var(--muted)", fontSize: ".82rem" }}>· {t.length} alumnes</span></div>
+                  <div className="flex gap-3 flex-wrap" style={{ fontSize: ".78rem", color: "var(--muted)", marginTop: 3 }}>
+                    <span><b style={{ color: "var(--deep)" }}>{c.enviats}</b> enviats</span>
+                    <span><b style={{ color: "#b7791f" }}>{c.revisats}</b> revisats per enviar</span>
+                    {c.pendents > 0 && <span style={{ color: "var(--coral)" }}>{c.pendents} sense revisar</span>}
+                    {c.senseCorreu > 0 && <span>{c.senseCorreu} sense correu</span>}
+                  </div>
+                </div>
+                {fet ? <span className="sn-pill" style={{ background: "#2a9d8f1a", color: "#1f7a6f" }}><Check size={13} /> Enviada</span>
+                  : <button className="sn-btn sn-btn-primary" style={{ padding: ".45rem .85rem", fontSize: ".82rem", opacity: c.revisats ? 1 : .5 }} disabled={!c.revisats} onClick={() => setObert(i)}><Send size={14} /> Enviar tanda {i + 1}</button>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {obert != null && tandes[obert] && (
+        <SendDiplomasPanel
+          entries={tandes[obert].filter((s) => Object.keys(evals[evKey(s.id)]?.scores || {}).length && !evals[evKey(s.id)]?.copiat).map((s) => diplomaEntry(s, evals))}
+          level="" group={{}} titol={`Tanda ${obert + 1} (${tandes[obert].length} alumnes de diversos grups)`}
+          onSent={actions.markSent} onClose={() => setObert(null)} />
+      )}
+    </div>
+  );
+}
 function NotesDiplomes({ role, me, students, setStudents, evals, setEvals }) {
   const [v, setV] = useState("monitor");
   return (
     <div>
       <TrimestreBar students={students} evals={evals} />
       {/* «Resum» (qui puja, manté o reforça nivell) només té sentit al 3r trimestre */}
-      <SubTabs value={v} onChange={setV} items={[["monitor", "Per monitor"], ["grup", "Per grup"], ...(TRIMESTRE === 3 ? [["resum", "Resum"]] : [])]} />
+      <SubTabs value={v} onChange={setV} items={[["monitor", "Per monitor"], ["grup", "Per grup"], ["tandes", "Enviar per tandes"], ...(TRIMESTRE === 3 ? [["resum", "Resum"]] : [])]} />
+      {v === "tandes" && <TandesDiplomes students={students} evals={evals} setEvals={setEvals} />}
       {v === "monitor" && <Seguiment students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
       {v === "grup" && <Avaluacio role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
       {v === "resum" && TRIMESTRE === 3 && <Tauler students={students} evals={evals} />}

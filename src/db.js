@@ -461,7 +461,7 @@ async function postApi(path, body) {
 }
 /** Avís general per Broadcast: prepara la llista de Resend a poc a poc i després l'envia.
  *  families: [{ email, nom }] · alumnes: [{ studentId, to }] · onProgress(fets, total) */
-export async function enviarAvisGeneral({ families, alumnes, subject, message, onProgress }) {
+export async function enviarAvisGeneral({ families, alumnes, subject, message, onProgress, permetreResposta = true }) {
   let total = null, baixes = 0;
   for (let i = 0; i < 60; i++) {
     const r = await postApi("/api/send-broadcast", { action: "sync", families });
@@ -470,14 +470,14 @@ export async function enviarAvisGeneral({ families, alumnes, subject, message, o
     if (onProgress) onProgress(total - r.queden, total);
     if (!r.queden) break;
   }
-  await postApi("/api/send-broadcast", { action: "send", subject, message, alumnes });
+  await postApi("/api/send-broadcast", { action: "send", subject, message, alumnes, permetreResposta });
   return { baixes };
 }
-export async function enviarAvis({ recipients, subject, message }) {
+export async function enviarAvis({ recipients, subject, message, permetreResposta = true }) {
   const token = await getAccessToken();
   let res;
   try {
-    res = await fetch("/api/send-notice", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ recipients, subject, message }) });
+    res = await fetch("/api/send-notice", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ recipients, subject, message, permetreResposta }) });
   } catch { const e = new Error("Sense connexió amb el servidor."); e.status = 0; throw e; }
   let data = {}; try { data = await res.json(); } catch {}
   if (!res.ok) { const e = new Error(data.error || `Error del servidor (${res.status})`); e.status = res.status; e.restants = data.restants; throw e; }

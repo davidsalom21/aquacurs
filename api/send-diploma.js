@@ -57,6 +57,8 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: `Límit diari de ${cfg.limit} correus arribat. Es podran enviar més demà` });
   }
 
+  const resposta = body.permetreResposta !== false;
+  const avisNoResposta = resposta ? "" : "\n\nEste correu no admet respostes. Per a qualsevol dubte, adreceu-vos a la recepció de la piscina.";
   const subject = `Diploma de natació de ${studentName} · ${trimNom} · Temporada ${season}`;
   const text =
 `Benvolguda família,
@@ -65,7 +67,7 @@ Us adjuntem el diploma de ${studentName} del curs de natació (${level}), ${trim
 ${recommended ? `\nNivell recomanat per a la pròxima temporada: ${recommended}.\n` : ""}
 Gràcies per confiar en nosaltres.
 
-Piscina Municipal de Carcaixent`;
+Piscina Municipal de Carcaixent${avisNoResposta}`;
 
   const html = `
 <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#23303a;max-width:560px">
@@ -74,6 +76,7 @@ Piscina Municipal de Carcaixent`;
   ${recommended ? `<p style="background:#EAF3F1;border-radius:10px;padding:12px 14px">Nivell recomanat per a la pròxima temporada:<br><b style="font-size:17px;color:#07313A">${esc(recommended)}</b></p>` : ""}
   <p>Gràcies per confiar en nosaltres.</p>
   <p style="color:#5a6670">Piscina Municipal de Carcaixent</p>
+  ${resposta ? "" : `<p style="color:#9aa5ad;font-size:12px">Este correu no admet respostes. Per a qualsevol dubte, adreceu-vos a la recepció de la piscina.</p>`}
 </div>`;
 
   const payload = {
@@ -84,7 +87,7 @@ Piscina Municipal de Carcaixent`;
     html,
     attachments: [{ filename, content: pdfBase64 }],
   };
-  if (cfg.replyTo) payload.reply_to = cfg.replyTo;
+  if (resposta && cfg.replyTo) payload.reply_to = cfg.replyTo;
 
   let r;
   try {

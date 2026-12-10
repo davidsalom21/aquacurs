@@ -120,15 +120,16 @@ export default async function handler(req, res) {
       const message = clip(body.message, 5000);
       if (!subject || !message) return res.status(400).json({ error: "Falta l'assumpte o el missatge." });
       const cfg = await mailConfig(admin);
+      const resposta = body.permetreResposta !== false;
       const ALUMNE = "{{{contact.first_name|el vostre fill o filla}}}";
       const txt = message.replace(/\{alumne\}/g, ALUMNE);
-      const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#23303a;max-width:560px">${esc(txt).replace(/\n/g, "<br>").replace(/\{\{\{contact\.first_name\|el vostre fill o filla\}\}\}/g, ALUMNE)}<p style="color:#5a6670;margin-top:18px">Piscina Municipal de Carcaixent</p><p style="color:#9aa5ad;font-size:12px;margin-top:24px">Si no voleu rebre més avisos generals de la piscina, <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#9aa5ad">doneu-vos de baixa ací</a>. Els diplomes i els avisos personals us continuaran arribant.</p></div>`;
+      const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#23303a;max-width:560px">${esc(txt).replace(/\n/g, "<br>").replace(/\{\{\{contact\.first_name\|el vostre fill o filla\}\}\}/g, ALUMNE)}<p style="color:#5a6670;margin-top:18px">Piscina Municipal de Carcaixent</p>${resposta ? "" : `<p style="color:#9aa5ad;font-size:12px">Este correu no admet respostes. Per a qualsevol dubte, adreceu-vos a la recepció de la piscina.</p>`}<p style="color:#9aa5ad;font-size:12px;margin-top:24px">Si no voleu rebre més avisos generals de la piscina, <a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#9aa5ad">doneu-vos de baixa ací</a>. Els diplomes i els avisos personals us continuaran arribant.</p></div>`;
       const p = {
         segment_id: seg, from: MAIL_FROM, subject: subject.replace(/\{alumne\}/g, "el vostre fill o filla"), html,
-        text: `${txt}\n\nPiscina Municipal de Carcaixent\n\nPer a no rebre més avisos generals: {{{RESEND_UNSUBSCRIBE_URL}}}`,
+        text: `${txt}\n\nPiscina Municipal de Carcaixent${resposta ? "" : "\n\nEste correu no admet respostes. Per a qualsevol dubte, adreceu-vos a la recepció de la piscina."}\n\nPer a no rebre més avisos generals: {{{RESEND_UNSUBSCRIBE_URL}}}`,
         name: `AquaCurs · ${subject}`.slice(0, 100), send: true,
       };
-      if (cfg.replyTo) p.reply_to = cfg.replyTo;
+      if (resposta && cfg.replyTo) p.reply_to = cfg.replyTo;
       const r = await rs(KEY, "POST", "/broadcasts", p);
       if (!r.ok) return res.status(502).json({ error: errMsg(r) });
       // Registre: una fila per alumne (per a veure «Avisat el …»). No compta per al límit diari.
