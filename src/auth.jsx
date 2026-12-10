@@ -8,7 +8,7 @@ import { fetchLoginList, signIn, changePassword, adminUsers, saveGroup } from ".
 export const ROLE_INFO = {
   monitor: { label: "Monitor/a", icon: User, desc: "Avalua els teus grups i genera els diplomes." },
   coord_nat: { label: "Coordinació de natació", icon: Users, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies." },
-  coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Visió global del centre i totes les activitats. També pot enviar els diplomes." },
+  coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies." },
   recepcio: { label: "Recepció", icon: ConciergeBell, desc: "Inscriu alumnes nous, canvia'ls de grup i gestiona la llista d'espera." },
 };
 

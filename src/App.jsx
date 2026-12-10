@@ -617,7 +617,7 @@ async function storeSet(k, v) { try { localStorage.setItem("aquacurs:" + k, JSON
 const ROLES = {
   monitor: { label: "Monitor/a", icon: User, desc: "Avalua els teus grups i genera els diplomes.", tabs: ["cal", "aval", "meto", "msg"], defaultTab: "cal" },
   coord_nat: { label: "Coordinació de natació", icon: Users, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies.", tabs: ["notes", "asis", "avis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
-  coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Visió global del centre i totes les activitats. També pot enviar els diplomes.", tabs: ["notes", "asis", "avis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
+  coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies.", tabs: ["notes", "asis", "avis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
   recepcio: { label: "Recepció", icon: Users, desc: "Inscriu alumnes, canvia'ls de grup i gestiona la llista d'espera.", tabs: ["recep", "hist", "msg"], defaultTab: "recep" },
 };
 
@@ -3217,10 +3217,11 @@ function NotesDiplomes({ role, me, students, setStudents, evals, setEvals }) {
   return (
     <div>
       <TrimestreBar students={students} evals={evals} />
-      <SubTabs value={v} onChange={setV} items={[["monitor", "Per monitor"], ["grup", "Per grup"], ["resum", "Resum"]]} />
+      {/* «Resum» (qui puja, manté o reforça nivell) només té sentit al 3r trimestre */}
+      <SubTabs value={v} onChange={setV} items={[["monitor", "Per monitor"], ["grup", "Per grup"], ...(TRIMESTRE === 3 ? [["resum", "Resum"]] : [])]} />
       {v === "monitor" && <Seguiment students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
       {v === "grup" && <Avaluacio role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
-      {v === "resum" && <Tauler students={students} evals={evals} />}
+      {v === "resum" && TRIMESTRE === 3 && <Tauler students={students} evals={evals} />}
     </div>
   );
 }
