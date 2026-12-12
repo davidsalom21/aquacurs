@@ -1,7 +1,7 @@
 import { generarObservacions } from "./observacions.js";
 import Historic from "./historic.jsx";
 import Avisos from "./avisos.jsx";
-import { TAB_ICON, IconKey, IconSignOut, IconMes, IconNota, Avatar } from "./icones.jsx";
+import { TAB_ICON, IconKey, IconSignOut, IconMes, IconNota, IconAjustos, Avatar } from "./icones.jsx";
 import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from "react";
 import {
   Waves, Users, ClipboardList, BarChart3, Dumbbell, Database, ChevronRight,
@@ -872,12 +872,12 @@ function AppConnected() {
             </div>
           </div>
           <div className="sn-acc" style={{ position: "relative" }}>
-            <button className="flex items-center gap-2" style={{ background: "none", border: "none", color: "#fff", cursor: "pointer", padding: 0 }} onClick={() => setMenu((v) => !v)} aria-label="El meu compte">
+            <button className="flex items-center gap-2" style={{ background: "none", border: "none", color: "#fff", cursor: "pointer", padding: 0 }} onClick={() => setMenu((v) => !v)} aria-label="Ajustos">
               <span className="hidden sm:block" style={{ textAlign: "right", lineHeight: 1.15 }}>
                 <span className="sn-display" style={{ display: "block", fontWeight: 700, fontSize: ".88rem" }}>{me.nom}</span>
                 <span style={{ display: "block", fontSize: ".7rem", color: "#a9cdc7" }}>{ROLES[role].label}</span>
               </span>
-              <span className="sn-avatar">{(me.nom || "?").trim()[0].toUpperCase()}</span>
+              <span className="sn-avatar"><IconAjustos size={22} weight="duotone" /></span>
             </button>
             {menu && (
               <div className="sn-menu">

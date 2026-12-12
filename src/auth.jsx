@@ -3,7 +3,7 @@
    ============================================================ */
 import React, { useEffect, useState } from "react";
 import { User, Users, BarChart3, ConciergeBell, ChevronLeft, Loader2, X, Check, KeyRound, Eye, EyeOff, Trash2, UserPlus, AlertTriangle, ShieldCheck } from "lucide-react";
-import { ROLE_ICON, Avatar } from "./icones.jsx";
+import { ROLE_ICON } from "./icones.jsx";
 import { fetchLoginList, signIn, changePassword, adminUsers, saveGroup } from "./db.js";
 
 export const ROLE_INFO = {
@@ -113,10 +113,7 @@ export function Login({ onLoggedIn }) {
             <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(180px,1fr))" }}>
               {list.filter((p) => p.rol === rol).map((p) => (
                 <button key={p.login} className="sn-card sn-shadow sn-row" style={{ padding: 18, textAlign: "left", background: "#fff" }} onClick={() => { setPerson(p); setCode(""); setErr(""); }}>
-                  <div className="flex items-center gap-3">
-                    <Avatar nom={p.nom} />
-                    <div className="sn-display" style={{ fontWeight: 700 }}>{p.nom}</div>
-                  </div>
+                  <div className="sn-display" style={{ fontWeight: 700, fontSize: "1.02rem" }}>{p.nom}</div>
                 </button>
               ))}
               {list.filter((p) => p.rol === rol).length === 0 && <div style={{ color: "var(--muted)" }}>Encara no hi ha cap compte amb este perfil.</div>}
