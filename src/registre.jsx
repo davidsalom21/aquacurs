@@ -11,7 +11,7 @@ const TIPUS = {
 };
 const ESTAT = {
   enviat: ["Enviat", "#5a6670"], sent: ["Enviat", "#5a6670"], queued: ["En cua", "#5a6670"], scheduled: ["Programat", "#5a6670"],
-  delivered: ["Lliurat", "#1f7a6f"], opened: ["Obert", "#1f7a6f"], clicked: ["Obert", "#1f7a6f"],
+  delivered: ["Rebut", "#1f7a6f"], opened: ["Obert", "#1f7a6f"], clicked: ["Obert", "#1f7a6f"],
   delivery_delayed: ["Endarrerit", "#b7791f"],
   bounced: ["Rebotat: adreça incorrecta", "#c4452a"], failed: ["No s'ha pogut enviar", "#c4452a"],
   complained: ["Marcat com a correu brossa", "#c4452a"], suppressed: ["Bloquejat (rebots anteriors)", "#c4452a"],
@@ -74,7 +74,7 @@ function Detall({ e, students }) {
                   );
                 })}
               </div>
-              {!general && <div style={{ fontSize: ".72rem", color: "var(--muted)", marginTop: 8 }}>«Lliurat» vol dir que el servidor de correu de la família l'ha acceptat; pot haver anat a la carpeta de correu brossa.</div>}
+              {!general && <div style={{ fontSize: ".72rem", color: "var(--muted)", marginTop: 8 }}>«Rebut» vol dir que ha arribat al correu de la família; pot estar a la carpeta de correu brossa.</div>}
             </>
           )}
         </>
