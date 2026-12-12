@@ -453,7 +453,7 @@ function BaixaPanel({ student, isCoord, monitorName, setStudents, onDelete }) {
 function computeResult(level, scores) {
   const items = itemsOf(level);
   const evaluated = items.filter((it) => scores[it.id] != null);
-  if (evaluated.length === 0) return { result: "PENDENT", pct: 0, avg: 0, blockerFail: false, evaluated: 0, total: items.length };
+  if (evaluated.length === 0) return { result: "PENDENT", pct: 0, avg: 0, blockerFail: false, evaluated: 0, passed: 0, total: items.length };
   const passed = evaluated.filter((it) => scores[it.id] >= CFG.NOTA_MIN);
   const pct = passed.length / evaluated.length;
   const avg = evaluated.reduce((a, it) => a + scores[it.id], 0) / evaluated.length;
@@ -463,7 +463,7 @@ function computeResult(level, scores) {
   else if (pct >= CFG.PCT_PUJA) result = "PUJA";
   else if (pct >= CFG.PCT_MANTE) result = "MANTÉ";
   else result = "REFORÇ";
-  return { result, pct, avg, blockerFail, evaluated: evaluated.length, total: items.length };
+  return { result, pct, avg, blockerFail, evaluated: evaluated.length, passed: passed.length, total: items.length };
 }
 function recommendedLevel(level, result) {
   const i = LEVELS.indexOf(level);
@@ -1269,7 +1269,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
             </div>}
             <div className="grid grid-cols-2 gap-2" style={{ margin: "14px 0" }}>
               <Metric label="Mitjana" value={r.avg ? r.avg.toFixed(1) : "—"} sub="/ 4" />
-              <Metric label="Ítems superats" value={Math.round(r.pct * 100) + "%"} sub={`${r.evaluated}/${r.total}`} />
+              <Metric label="Ítems superats" value={Math.round(r.pct * 100) + "%"} sub={`${r.passed}/${r.evaluated}` + (r.evaluated < r.total ? ` · falten ${r.total - r.evaluated}` : "")} />
             </div>
             {showRec() && r.blockerFail && (
               <div style={{ background: "var(--coral)15", color: "var(--coral)", borderRadius: 10, padding: "9px 11px", fontSize: ".8rem", display: "flex", gap: 7, marginBottom: 12 }}>
