@@ -29,7 +29,7 @@ export default function FaceIdOferta({ login, desDeMenu, onClose }) {
           <>
             <div className="sn-display" style={{ fontWeight: 800, fontSize: "1.2rem", marginBottom: 6 }}>Vols entrar amb {b}?</div>
             <p style={{ color: "var(--muted)", fontSize: ".88rem", lineHeight: 1.5, marginBottom: 16 }}>
-              Només en este mòbil. La pròxima vegada no caldrà escriure el codi. {b === "Face ID" ? "La cara" : "L'empremta"} es queda al mòbil: l'app no la veu ni la guarda.
+              Només en este mòbil. La pròxima vegada no caldrà escriure el codi. {b === "Face ID" ? "La cara" : "La huella"} es queda al mòbil: l'app no la veu ni la guarda.
             </p>
             {err && <div style={{ color: "var(--coral)", fontSize: ".84rem", marginBottom: 10 }}>{err}</div>}
             <button className="sn-btn sn-btn-primary w-full justify-center" disabled={!prep || busy} onClick={si}>

@@ -5,7 +5,7 @@ import { supabase, getAccessToken } from "./db.js";
 const ua = () => (typeof navigator !== "undefined" ? navigator.userAgent : "");
 export const esIOS = () => /iPhone|iPad|iPod/i.test(ua()) || (/Macintosh/.test(ua()) && navigator.maxTouchPoints > 1);
 export const esMobil = () => esIOS() || /Android/i.test(ua());
-export const nomBio = () => (esIOS() ? "Face ID" : "l'empremta");
+export const nomBio = () => (esIOS() ? "Face ID" : "la huella");
 
 /** Només en mòbil i si el mòbil té Face ID / empremta configurat */
 export async function potFaceId() {
