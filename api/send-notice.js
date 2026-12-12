@@ -4,7 +4,7 @@
    Només coordinació. Màxim 100 destinataris per petició i respecta el límit diari configurat.
    ============================================================ */
 import { adminClient, getCaller, isCoordRole } from "../lib/supa.js";
-import { EMAIL_RE, mailConfig, sentToday, logSent } from "../lib/correus.js";
+import { EMAIL_RE, mailConfig, sentToday, logSent, registraEnviament } from "../lib/correus.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clip = (s, n) => String(s ?? "").trim().slice(0, n);
@@ -64,6 +64,8 @@ export default async function handler(req, res) {
     const msg = data.message || data.error || `Error ${r.status}`;
     return res.status(r.status === 429 ? 429 : 502).json({ error: r.status === 429 ? `Límit d'enviaments: ${msg}` : `Resend: ${msg}` });
   }
-  await logSent(admin, recipients.map((x) => ({ tipus: "avis", student_id: x.studentId, destinatari: x.to, assumpte: fill(subject, x), per: caller.nom })));
+  const eid = await registraEnviament(admin, { tipus: "avis", assumpte: subject, missatge: message, per: caller.nom, n: recipients.length, resposta, lot: clip(body.lot, 80) || null });
+  const ids = Array.isArray(data.data) ? data.data.map((d) => d && d.id) : [];
+  await logSent(admin, recipients.map((x, i) => ({ tipus: "avis", student_id: x.studentId, destinatari: x.to, assumpte: fill(subject, x), per: caller.nom, enviament_id: eid, resend_id: ids[i] || null, estat: "enviat" })));
   return res.status(200).json({ ok: true, enviats: recipients.length });
 }

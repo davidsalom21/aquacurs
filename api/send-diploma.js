@@ -10,7 +10,7 @@
      SUPABASE_SECRET_KEY  Clau secreta de Supabase (per a comprovar que qui envia és de coordinació)
    ============================================================ */
 import { adminClient, getCaller, isCoordRole } from "../lib/supa.js";
-import { mailConfig, sentToday, logSent } from "../lib/correus.js";
+import { mailConfig, sentToday, logSent, registraEnviament } from "../lib/correus.js";
 
 const MAX_PDF_B64 = 3_000_000; // ~2,2 MB de PDF (límit de Vercel: 4,5 MB per petició)
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
@@ -108,7 +108,10 @@ Piscina Municipal de Carcaixent${avisNoResposta}`;
     return res.status(r.status === 429 ? 429 : 502).json({ error: r.status === 429 ? `Límit d'enviaments: ${msg}` : `Resend: ${msg}` });
   }
   // Es deixa constància de l'enviament a la base de dades
-  await logSent(admin, [{ tipus: "diploma", student_id: studentId, destinatari: to, assumpte: subject, per: caller.nom }]);
+  // Els diplomes d'una mateixa tanda (mateix «lot») queden junts al registre
+  const lot = clip(body.lot, 80) || null;
+  const eid = await registraEnviament(admin, { tipus: "diploma", assumpte: clip(body.lotNom, 150) || `Diploma · ${trimNom}`, per: caller.nom, n: 1, resposta, lot });
+  await logSent(admin, [{ tipus: "diploma", student_id: studentId, destinatari: to, assumpte: subject, per: caller.nom, enviament_id: eid, resend_id: data.id || null, estat: "enviat" }]);
   if (studentId) {
     await admin.from("evaluations").update({ sent_at: new Date().toISOString(), sent_to: to }).eq("season", season || "26-27").eq("trimestre", trimestre).eq("student_id", studentId);
   }

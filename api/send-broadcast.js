@@ -11,7 +11,7 @@
    Només coordinació.
    ============================================================ */
 import { adminClient, getCaller, isCoordRole } from "../lib/supa.js";
-import { EMAIL_RE, mailConfig, logSent } from "../lib/correus.js";
+import { EMAIL_RE, mailConfig, logSent, registraEnviament } from "../lib/correus.js";
 
 const API = "https://api.resend.com";
 const OPS = 35;            // operacions per petició (≈ 4 s amb la pausa)
@@ -132,9 +132,11 @@ export default async function handler(req, res) {
       if (resposta && cfg.replyTo) p.reply_to = cfg.replyTo;
       const r = await rs(KEY, "POST", "/broadcasts", p);
       if (!r.ok) return res.status(502).json({ error: errMsg(r) });
+      const nFam = Number.isInteger(body.nFamilies) ? body.nFamilies : null;
+      const eid = await registraEnviament(admin, { tipus: "avis_general", assumpte: subject, missatge: message, per: caller.nom, n: nFam || (Array.isArray(body.alumnes) ? new Set(body.alumnes.map((x) => String(x.to || "").toLowerCase())).size : 0), resposta });
       // Registre: una fila per alumne (per a veure «Avisat el …»). No compta per al límit diari.
       const alumnes = (Array.isArray(body.alumnes) ? body.alumnes : []).slice(0, 2000)
-        .map((a) => ({ tipus: "avis_general", student_id: Number.isInteger(a.studentId) ? a.studentId : null, destinatari: clip(a.to, 254), assumpte: subject, per: caller.nom }))
+        .map((a) => ({ tipus: "avis_general", student_id: Number.isInteger(a.studentId) ? a.studentId : null, destinatari: clip(a.to, 254), assumpte: subject, per: caller.nom, enviament_id: eid }))
         .filter((a) => a.destinatari);
       for (let i = 0; i < alumnes.length; i += 500) await logSent(admin, alumnes.slice(i, i + 500));
       return res.status(200).json({ ok: true, id: r.data.id });

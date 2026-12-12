@@ -1711,6 +1711,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
   const [quota, setQuota] = useState(null);
   const [resposta, setResposta] = useState(true);   // les famílies poden respondre el correu
+  // Tots els diplomes enviats des d'este panell queden junts al registre d'enviaments
+  const lot = useMemo(() => `dip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, []);
+  const lotNom = `Diplomes ${TRIM_NOM[TRIMESTRE]} · ${titol || (group && group.nivell ? `${group.nivell} · ${group.dia} ${group.hora}` : "")}`.slice(0, 150);
   useEffect(() => { fetchCorreusAvui().then(setQuota); }, []);
   const [resend, setResend] = useState(false);
   const [includeNotReady, setIncludeNotReady] = useState(false);
@@ -1753,7 +1756,7 @@ function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
         const lv = r.level || level;
         const rec = finalRecommendation(lv, r.scores, studentAge(r.student), r.recOverride).rec;
         const accessToken = await getAccessToken();
-        await sendDiplomaEmail({ accessToken, studentId: sid > 0 ? sid : null, to: r.email, studentName: r.student.nom, level: lv, recommended: showRec() ? rec : "", season: SEASON_LABEL, trimestre: TRIMESTRE, pdfBase64, permetreResposta: resposta });
+        await sendDiplomaEmail({ accessToken, studentId: sid > 0 ? sid : null, to: r.email, studentName: r.student.nom, level: lv, recommended: showRec() ? rec : "", season: SEASON_LABEL, trimestre: TRIMESTRE, pdfBase64, permetreResposta: resposta, lot, lotNom });
         onSent(sid, r.email);
         setStatus((p) => ({ ...p, [sid]: { s: "ok" } }));
       } catch (err) {

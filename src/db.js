@@ -470,7 +470,7 @@ export async function enviarAvisGeneral({ families, alumnes, subject, message, o
     if (onProgress) onProgress(total - r.queden, total);
     if (!r.queden) break;
   }
-  await postApi("/api/send-broadcast", { action: "send", subject, message, alumnes, permetreResposta });
+  await postApi("/api/send-broadcast", { action: "send", subject, message, alumnes, permetreResposta, nFamilies: families.length });
   return { baixes };
 }
 export async function enviarAvis({ recipients, subject, message, permetreResposta = true }) {
@@ -482,4 +482,19 @@ export async function enviarAvis({ recipients, subject, message, permetreRespost
   let data = {}; try { data = await res.json(); } catch {}
   if (!res.ok) { const e = new Error(data.error || `Error del servidor (${res.status})`); e.status = res.status; e.restants = data.restants; throw e; }
   return data;
+}
+
+/* ---------------- Registre d'enviaments (coordinació) ---------------- */
+export async function fetchEnviaments(offset = 0, limit = 30) {
+  const { data, error } = await supabase.from("enviaments").select("id, at, tipus, assumpte, missatge, per, n, resposta").order("at", { ascending: false }).range(offset, offset + limit - 1);
+  if (error) throw new Error("No s'ha pogut carregar el registre.");
+  return data || [];
+}
+export async function fetchDestinataris(enviamentId) {
+  const { data, error } = await supabase.from("correus_enviats").select("student_id, destinatari, estat, resend_id").eq("enviament_id", enviamentId).order("id").limit(500);
+  if (error) throw new Error("No s'han pogut carregar els destinataris.");
+  return data || [];
+}
+export async function comprovarEntrega(enviamentId) {
+  return postApi("/api/email-status", { enviamentId });
 }

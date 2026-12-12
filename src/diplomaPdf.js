@@ -67,13 +67,13 @@ export function pdfFilename(studentName) {
 export const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
 
 /** Envia un diploma. Llança un Error amb `.status` si alguna cosa falla. */
-export async function sendDiplomaEmail({ accessToken, studentId, to, studentName, level, recommended, season, trimestre, pdfBase64, permetreResposta = true }) {
+export async function sendDiplomaEmail({ accessToken, studentId, to, studentName, level, recommended, season, trimestre, pdfBase64, permetreResposta = true, lot = null, lotNom = null }) {
   let res;
   try {
     res = await fetch("/api/send-diploma", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ to, studentId, studentName, level, recommended, season, trimestre, pdfBase64, permetreResposta, filename: pdfFilename(studentName) }),
+      body: JSON.stringify({ to, studentId, studentName, level, recommended, season, trimestre, pdfBase64, permetreResposta, lot, lotNom, filename: pdfFilename(studentName) }),
     });
   } catch {
     const e = new Error("Sense connexió amb el servidor."); e.status = 0; throw e;

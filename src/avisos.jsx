@@ -3,6 +3,7 @@
 // en què s'ha passat llista) ixen en roig i al principi.
 import React, { useState, useEffect, useMemo } from "react";
 import { Search, Loader2, Send, Check, AlertTriangle, Mail, Pencil, X, CheckSquare, Square, Bell } from "lucide-react";
+import Registre from "./registre.jsx";
 import { fetchCorreusAvui, fetchFaltes, fetchUltimsAvisos, fetchConfig, saveConfig, enviarAvis, enviarAvisGeneral } from "./db.js";
 
 const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
@@ -39,7 +40,8 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok, t }
   const [loading, setLoading] = useState(true);
-  const [prog, setProg] = useState(null); // progrés de la preparació de l'avís general
+  const [prog, setProg] = useState(null);
+  const [vista, setVista] = useState("enviar"); // "enviar" | "registre" // progrés de la preparació de l'avís general
 
   const carregar = async () => {
     try {
@@ -138,6 +140,11 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-1"><Bell size={18} /><h2 className="sn-display" style={{ fontWeight: 700, fontSize: "1.2rem" }}>Avisos a les famílies</h2></div>
+      <div className="flex gap-1.5 mb-3">
+        <button className={`sn-btn ${vista === "enviar" ? "sn-btn-dark" : "sn-btn-ghost"}`} style={{ padding: ".4rem .8rem", fontSize: ".82rem" }} onClick={() => setVista("enviar")}>Enviar avisos</button>
+        <button className={`sn-btn ${vista === "registre" ? "sn-btn-dark" : "sn-btn-ghost"}`} style={{ padding: ".4rem .8rem", fontSize: ".82rem" }} onClick={() => setVista("registre")}>Registre d'enviaments</button>
+      </div>
+      {vista === "registre" ? <Registre students={students} /> : <>
       <p style={{ color: "var(--muted)", fontSize: ".84rem", marginBottom: 12 }}>Envia un correu a les famílies que tries. En roig, i al principi, els alumnes que porten {MIN_FALTES} classes seguides o més sense vindre (només compten les classes en què s'ha passat llista).</p>
 
       <div className="sn-card" style={{ background: "#fff", padding: "10px 14px", marginBottom: 12, fontSize: ".82rem", display: "grid", gap: 6 }}>
@@ -246,6 +253,7 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
           )}
         </div>
       )}
+      </>}
     </div>
   );
 }
