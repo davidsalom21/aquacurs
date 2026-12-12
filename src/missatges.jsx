@@ -2,6 +2,7 @@
    Missatges interns: qualsevol usuari pot escriure a qualsevol altre
    (monitors, coordinació i recepció). Queden guardats per als dos.
    ============================================================ */
+import { Avatar } from "./icones.jsx";
 import React, { useCallback, useEffect, useState } from "react";
 import { Mail, Send, Inbox, ChevronLeft, Loader2, Reply, PenSquare, Check, Trash2, CheckSquare, Square } from "lucide-react";
 import { fetchUsuaris, fetchMissatges, enviarMissatge, marcarLlegit, esborrarMissatges } from "./db.js";
@@ -140,6 +141,7 @@ export function Missatges({ me, onUnreadChange }) {
           return (
             <div key={m.id} className="sn-row" onClick={() => (sel ? toggleSel(m.id) : obrir(m))} style={{ padding: "11px 14px", borderTop: i ? "1px solid var(--line)" : "none", background: sel && sel.has(m.id) ? "#e76f5114" : unread ? "#12B0A00d" : undefined, display: "flex", gap: 10, alignItems: "flex-start" }}>
               {sel && <span style={{ paddingTop: 2, color: sel.has(m.id) ? "#e76f51" : "var(--muted)" }}>{sel.has(m.id) ? <CheckSquare size={18} /> : <Square size={18} />}</span>}
+              {!sel && <Avatar nom={box === "rebuts" ? m.de_nom : ((m.dest[0] || {}).nom || "")} size={36} radius={18} />}
               <div style={{ flex: 1, minWidth: 0 }}>
               <div className="flex items-center justify-between gap-2">
                 <div style={{ fontWeight: unread ? 800 : 600, fontSize: ".9rem", display: "flex", alignItems: "center", gap: 6 }}>

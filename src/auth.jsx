@@ -3,6 +3,7 @@
    ============================================================ */
 import React, { useEffect, useState } from "react";
 import { User, Users, BarChart3, ConciergeBell, ChevronLeft, Loader2, X, Check, KeyRound, Eye, EyeOff, Trash2, UserPlus, AlertTriangle, ShieldCheck } from "lucide-react";
+import { ROLE_ICON, Avatar } from "./icones.jsx";
 import { fetchLoginList, signIn, changePassword, adminUsers, saveGroup } from "./db.js";
 
 export const ROLE_INFO = {
@@ -14,8 +15,8 @@ export const ROLE_INFO = {
 
 function Header({ subtitle }) {
   return (
-    <header style={{ background: "var(--deep)", color: "#fff" }}>
-      <div style={{ maxWidth: 1180, margin: "0 auto", padding: "16px 20px" }} className="flex items-center gap-3">
+    <header className="sn-head">
+      <div style={{ maxWidth: 1180, margin: "0 auto", padding: "18px 20px 26px" }} className="flex items-center gap-3">
         <img src="/icon-192.png" alt="AquaCurs" style={{ width: 40, height: 40, borderRadius: 11, display: "block", flexShrink: 0 }} />
         <div>
           <div className="sn-display" style={{ fontWeight: 800, fontSize: "1.18rem", lineHeight: 1 }}>AquaCurs</div>
@@ -92,10 +93,12 @@ export function Login({ onLoggedIn }) {
             <p style={{ color: "var(--muted)", marginBottom: 24 }}>Tria el teu perfil per a entrar.</p>
             <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))" }}>
               {Object.entries(ROLE_INFO).map(([id, r]) => (
-                <button key={id} className="sn-card sn-shadow sn-row" style={{ padding: 22, textAlign: "left", background: "#fff" }} onClick={() => setRol(id)}>
-                  <div style={{ width: 48, height: 48, borderRadius: 14, background: "var(--surface)", display: "grid", placeItems: "center", marginBottom: 12 }}><r.icon size={24} color="var(--deep)" /></div>
-                  <div className="sn-display" style={{ fontWeight: 700, fontSize: "1.05rem", marginBottom: 4 }}>{r.label}</div>
-                  <div style={{ fontSize: ".85rem", color: "var(--muted)", lineHeight: 1.45 }}>{r.desc}</div>
+                <button key={id} className="sn-card sn-shadow sn-row" style={{ padding: 18, textAlign: "left", background: "#fff", display: "flex", gap: 14, alignItems: "flex-start" }} onClick={() => setRol(id)}>
+                  {(() => { const I = ROLE_ICON[id]; return <div style={{ width: 52, height: 52, borderRadius: 16, background: "linear-gradient(160deg,#dff5f1,#c9ece6)", display: "grid", placeItems: "center", flexShrink: 0, boxShadow: "inset 0 0 0 1px #b9e2db" }}><I size={30} weight="duotone" color="#0a7f73" /></div>; })()}
+                  <div style={{ minWidth: 0 }}>
+                    <div className="sn-display" style={{ fontWeight: 700, fontSize: "1.05rem", marginBottom: 3 }}>{r.label}</div>
+                    <div style={{ fontSize: ".84rem", color: "var(--muted)", lineHeight: 1.45 }}>{r.desc}</div>
+                  </div>
                 </button>
               ))}
             </div>
@@ -111,7 +114,7 @@ export function Login({ onLoggedIn }) {
               {list.filter((p) => p.rol === rol).map((p) => (
                 <button key={p.login} className="sn-card sn-shadow sn-row" style={{ padding: 18, textAlign: "left", background: "#fff" }} onClick={() => { setPerson(p); setCode(""); setErr(""); }}>
                   <div className="flex items-center gap-3">
-                    <div style={{ width: 42, height: 42, borderRadius: 12, background: "var(--surface)", display: "grid", placeItems: "center" }}><User size={20} color="var(--deep)" /></div>
+                    <Avatar nom={p.nom} />
                     <div className="sn-display" style={{ fontWeight: 700 }}>{p.nom}</div>
                   </div>
                 </button>

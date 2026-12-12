@@ -220,7 +220,7 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
       </div>
 
       {sel.size > 0 && (
-        <div id="avis-compose" className="sn-card sn-shadow" style={{ background: "#fff", padding: 14, position: "sticky", bottom: 10 }}>
+        <div id="avis-compose" className="sn-card sn-shadow" style={{ background: "#fff", padding: 14, position: "sticky", bottom: "calc(10px + var(--bnav-h, 0px))" }}>
           <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
             <b style={{ fontSize: ".9rem" }}>Avís per a {general ? families.length : triats.length} famíli{(general ? families.length : triats.length) === 1 ? "a" : "es"}</b>
             <div className="flex gap-1.5">

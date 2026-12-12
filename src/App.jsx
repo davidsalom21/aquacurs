@@ -1,7 +1,8 @@
 import { generarObservacions } from "./observacions.js";
 import Historic from "./historic.jsx";
 import Avisos from "./avisos.jsx";
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { TAB_ICON, IconKey, IconSignOut, IconMes, IconNota, Avatar } from "./icones.jsx";
+import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from "react";
 import {
   Waves, Users, ClipboardList, BarChart3, Dumbbell, Database, ChevronRight,
   ChevronLeft, Printer, Check, Award, AlertTriangle, ArrowUpRight, Minus,
@@ -30,38 +31,77 @@ const LOGO_AJUNTAMENT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAcwAAACcC
 
 /* ============================ TEMA / ESTILS ============================ */
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=Caveat:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Caveat:wght@500;600;700&display=swap');
 :root{
   --deep:#07313A; --ink:#0B262C; --aqua:#12B0A0; --cyan:#27BBD2;
-  --surface:#EAF3F1; --card:#FFFFFF; --line:#D7E6E3; --muted:#5C7C7B;
+  --surface:#ECF4F2; --card:#FFFFFF; --line:#D7E6E3; --muted:#5C7C7B;
   --paper:#FBF6E9; --gold:#B0892B; --coral:#E2674A; --sun:#E2A23A;
   --puja:#12A88E; --mante:#E2A23A; --reforc:#E2674A;
+  --ui:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif; --txt:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
+@media (max-width:760px){:root{--bnav-h:calc(64px + env(safe-area-inset-bottom))}}
 *{box-sizing:border-box}
-.sn-root{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--surface)}
-.sn-display{font-family:'Outfit',sans-serif}
+.sn-root{font-family:var(--txt);color:var(--ink);background:var(--surface);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.sn-display{font-family:var(--ui);letter-spacing:-.012em}
 .sn-serif{font-family:'Fraunces',Georgia,serif}
 .sn-card{background:var(--card);border:1px solid var(--line);border-radius:18px}
-.sn-shadow{box-shadow:0 1px 2px rgba(7,49,58,.04),0 8px 24px -12px rgba(7,49,58,.18)}
+button.sn-card{font:inherit;color:inherit;transition:transform .15s,box-shadow .15s,border-color .15s}
+button.sn-card:hover{transform:translateY(-2px);border-color:#bfe3dc;box-shadow:0 2px 4px rgba(7,49,58,.05),0 14px 28px -14px rgba(7,49,58,.28)}
+.sn-shadow{box-shadow:0 1px 2px rgba(7,49,58,.04),0 10px 26px -16px rgba(7,49,58,.22)}
 .sn-tab{display:flex;align-items:center;gap:.55rem;padding:.7rem 1rem;border-radius:12px;font-weight:600;font-size:.92rem;color:var(--muted);cursor:pointer;transition:.15s;white-space:nowrap}
 .sn-tab:hover{background:#ffffff80;color:var(--ink)}
 .sn-tab.on{background:var(--deep);color:#fff}
-.sn-pill{font-family:'Outfit';font-weight:700;letter-spacing:.02em;border-radius:999px;padding:.18rem .7rem;font-size:.72rem;display:inline-flex;align-items:center;gap:.3rem}
-.sn-score{width:46px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-family:'Outfit';font-weight:700;font-size:1.05rem;color:var(--muted);cursor:pointer;transition:.12s;display:flex;align-items:center;justify-content:center}
+.sn-pill{font-family:var(--ui);font-weight:700;letter-spacing:.02em;border-radius:999px;padding:.18rem .7rem;font-size:.72rem;display:inline-flex;align-items:center;gap:.3rem}
+.sn-score{width:46px;height:46px;border-radius:13px;border:1.5px solid var(--line);background:#fff;font-family:var(--ui);font-weight:700;font-size:1.05rem;color:var(--muted);cursor:pointer;transition:.12s;display:flex;align-items:center;justify-content:center}
 .sn-score:hover{border-color:var(--aqua)}
-.sn-score.sel{background:var(--deep);border-color:var(--deep);color:#fff;transform:translateY(-1px)}
-.sn-score.sel.fail{background:var(--coral);border-color:var(--coral)}
-.sn-btn{font-family:'Outfit';font-weight:600;border-radius:12px;padding:.7rem 1.15rem;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem;transition:.15s;font-size:.92rem}
-.sn-btn-primary{background:var(--aqua);color:#063b34}
+.sn-score.sel{background:var(--deep);border-color:var(--deep);color:#fff;transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(7,49,58,.6)}
+.sn-score.sel.fail{background:var(--coral);border-color:var(--coral);box-shadow:0 6px 14px -8px rgba(226,103,74,.7)}
+.sn-score:active{transform:scale(.94)}
+.sn-btn{font-family:var(--ui);font-weight:600;border-radius:12px;padding:.7rem 1.15rem;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem;transition:.15s;font-size:.92rem}
+.sn-btn:active:not(:disabled){transform:scale(.98)}
+.sn-btn:focus-visible,.sn-tab:focus-visible,.sn-score:focus-visible,.sn-bnav button:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.sn-btn-primary{background:linear-gradient(180deg,#1cc2b0,#10a999);color:#04332d;box-shadow:inset 0 1px 0 #ffffff55,0 6px 14px -10px rgba(16,169,153,.9)}
 .sn-btn-primary:hover{filter:brightness(1.05)}
-.sn-btn-dark{background:var(--deep);color:#fff}
+.sn-btn-dark{background:linear-gradient(180deg,#0b3f4a,#07313A);color:#fff;box-shadow:inset 0 1px 0 #ffffff1f,0 6px 14px -10px rgba(7,49,58,.9)}
 .sn-btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
 .sn-btn-ghost:hover{border-color:var(--aqua)}
 .sn-row{cursor:pointer;transition:.12s}
 .sn-row:hover{background:var(--surface)}
-.sn-input{width:100%;border:1px solid var(--line);border-radius:12px;padding:.7rem .85rem;font-family:'Inter';font-size:.95rem;background:#fff}
-.sn-input:focus{outline:none;border-color:var(--aqua)}
+.sn-input{width:100%;border:1px solid var(--line);border-radius:12px;padding:.7rem .85rem;font-family:var(--txt);font-size:.95rem;background:#fff;transition:border-color .15s,box-shadow .15s}
+.sn-input:focus{outline:none;border-color:var(--aqua);box-shadow:0 0 0 3px #12B0A022}
 .lane{height:6px;border-radius:6px;background:repeating-linear-gradient(90deg,var(--cyan) 0 14px,transparent 14px 26px);opacity:.5}
+/* Corxera de carril: la part feta s'ompli */
+.lane-p{position:relative;height:6px;border-radius:6px;background:repeating-linear-gradient(90deg,#27BBD240 0 14px,transparent 14px 26px)}
+.lane-p > i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:repeating-linear-gradient(90deg,var(--aqua) 0 14px,#12B0A066 14px 26px);transition:width .3s}
+/* CAPÇALERA: aigua fosca amb una ona al peu */
+.sn-head{background:radial-gradient(120% 140% at 0% 0%,#0d4652 0%,#07313A 55%,#062a32 100%);color:#fff;position:relative}
+.sn-head:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 14' preserveAspectRatio='none'%3E%3Cpath d='M0 14V7c100 0 100-6 200-6s100 6 200 6 100-6 200-6 100 6 200 6 100-6 200-6 100 6 200 6v7z' fill='%23ECF4F2'/%3E%3C/svg%3E") bottom/100% 14px no-repeat;pointer-events:none}
+.sn-head .sn-tab{color:#a9cdc7;padding:.6rem .95rem;font-family:var(--ui)}
+.sn-head .sn-tab:hover{background:#ffffff12;color:#fff}
+.sn-head .sn-tab.on{background:#ffffff1a;color:#fff;box-shadow:inset 0 0 0 1px #ffffff1f}
+.sn-head .sn-tab.on svg{color:#5fe0cf}
+.sn-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-family:var(--ui);font-weight:700;font-size:.9rem;color:#063b34;background:linear-gradient(160deg,#5fe0cf,#1cb3a3);border:2px solid #ffffff33;cursor:pointer}
+.sn-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;color:var(--ink);border-radius:16px;border:1px solid var(--line);box-shadow:0 18px 40px -16px rgba(7,49,58,.45);min-width:230px;padding:6px;z-index:60}
+.sn-menu button{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.65rem .7rem;border-radius:10px;font-family:var(--ui);font-weight:600;font-size:.9rem;background:none;border:none;cursor:pointer;color:var(--ink)}
+.sn-menu button:hover{background:var(--surface)}
+.sn-toptabs{display:flex}
+/* NAVEGACIÓ INFERIOR (mòbil) */
+.sn-bnav{display:none}
+@media (max-width:760px){
+  .sn-toptabs{display:none}
+  .sn-bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#ffffffee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -10px 24px -18px rgba(7,49,58,.35)}
+  .sn-bnav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;padding:2px 0;cursor:pointer;color:#6b8a88;font-family:var(--ui);font-weight:600;font-size:.64rem;position:relative}
+  .sn-bnav .ic{width:46px;height:30px;border-radius:999px;display:grid;place-items:center;transition:background .15s}
+  .sn-bnav button.on{color:var(--deep)}
+  .sn-bnav button.on .ic{background:#12B0A022;color:#0a7f73}
+  .sn-bnav .lbl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+  .sn-bnav .dot{position:absolute;top:0;left:calc(50% + 8px);background:var(--coral);color:#fff;border-radius:999px;font-size:.6rem;font-weight:800;padding:0 5px;line-height:15px;border:2px solid #fff}
+  .sn-main{padding-bottom:calc(var(--bnav-h) + 24px) !important}
+  .sn-sheet-bg{position:fixed;inset:0;z-index:39;background:#07313a40}
+  .sn-sheet{position:absolute;left:10px;right:10px;bottom:calc(var(--bnav-h) + 8px);background:#fff;border-radius:18px;padding:6px;box-shadow:0 18px 40px -16px rgba(7,49,58,.5);border:1px solid var(--line)}
+  .sn-sheet button{display:flex;align-items:center;gap:.75rem;width:100%;padding:.8rem .9rem;border-radius:12px;background:none;border:none;font-family:var(--ui);font-weight:600;font-size:.95rem;color:var(--ink);cursor:pointer}
+  .sn-sheet button.on{background:#12B0A01a;color:#0a7f73}
+}
 /* FITXA D'ALUMNE: dues columnes en pantalla gran, una en mòbil */
 .eval-grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) 320px;align-items:start}
 .eval-side{position:sticky;top:16px}
@@ -91,6 +131,8 @@ const CSS = `
   .dip{margin:0 auto;border-radius:0;border:1px solid #e7dcc2;width:100%;max-width:277mm;max-height:190mm;padding:18px 26px;break-inside:avoid;break-after:page}
   .dip:before{inset:6px}
   .no-print{display:none !important}
+  .dip-escala{height:auto !important;overflow:visible !important}
+  .dip-escala-in{transform:none !important;width:auto !important}
 }
 `;
 
@@ -652,6 +694,13 @@ function AppConnected() {
   const [saveStatus, setSaveStatus] = useState({ state: "saved", pending: 0, error: "" });
   const [showPw, setShowPw] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [menu, setMenu] = useState(false);
+  const [mes, setMes] = useState(false);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e) => { if (!e.target.closest || !e.target.closest(".sn-acc")) setMenu(false); };
+    document.addEventListener("pointerdown", close); return () => document.removeEventListener("pointerdown", close);
+  }, [menu]);
 
   // Sessió
   useEffect(() => {
@@ -758,22 +807,22 @@ function AppConnected() {
   };
 
   const ALL_TABS = [
-    { id: "notes", label: "Notes i diplomes", icon: Award },
-    { id: "asis", label: "Assistència", icon: Calendar },
-    { id: "alum", label: "Alumnes i grups", icon: Users },
-    { id: "segu", label: "Seguiment", icon: Users },
-    { id: "aval", label: "Avaluació", icon: ClipboardList },
-    { id: "taul", label: "Tauler", icon: BarChart3 },
-    { id: "ruti", label: "Rutines gimnàs", icon: Dumbbell },
-    { id: "dades", label: "Dades", icon: Database },
-    { id: "usu", label: "Usuaris", icon: KeyRound },
-    { id: "recep", label: "Recepció", icon: Users },
-    { id: "hist", label: "Històric", icon: History },
-    { id: "avis", label: "Avisos", icon: Bell },
-    { id: "cal", label: "Calendari", icon: Calendar },
-    { id: "meto", label: "Metodologia", icon: BookOpen },
-    { id: "msg", label: "Missatges", icon: Mail },
-  ];
+    { id: "notes", label: "Notes i diplomes", short: "Notes" },
+    { id: "asis", label: "Assistència", short: "Assistència" },
+    { id: "alum", label: "Alumnes i grups", short: "Alumnes" },
+    { id: "segu", label: "Seguiment", short: "Seguiment" },
+    { id: "aval", label: "Avaluació", short: "Avaluació" },
+    { id: "taul", label: "Tauler", short: "Tauler" },
+    { id: "ruti", label: "Rutines gimnàs", short: "Rutines" },
+    { id: "dades", label: "Dades", short: "Dades" },
+    { id: "usu", label: "Usuaris", short: "Usuaris" },
+    { id: "recep", label: "Recepció", short: "Recepció" },
+    { id: "hist", label: "Històric", short: "Històric" },
+    { id: "avis", label: "Avisos", short: "Avisos" },
+    { id: "cal", label: "Calendari", short: "Calendari" },
+    { id: "meto", label: "Metodologia", short: "Metodologia" },
+    { id: "msg", label: "Missatges", short: "Missatges" },
+  ].map((t) => ({ ...t, icon: TAB_ICON[t.id] }));
 
   if (boot.checking) return <div className="sn-root" style={{ minHeight: "100vh" }}><style>{CSS}</style></div>;
   if (!uid) return <div className="sn-root"><style>{CSS}</style><Login onLoggedIn={(session) => setBoot({ checking: false, session })} /></div>;
@@ -797,7 +846,7 @@ function AppConnected() {
 
   const role = me.rol;
   const allowed = ROLES[role].tabs;
-  const TABS = ALL_TABS.filter((t) => allowed.includes(t.id));
+  const TABS = allowed.map((id) => ALL_TABS.find((t) => t.id === id)).filter(Boolean);
   const activeTab = allowed.includes(tab) ? tab : TABS[0].id;
   const sl = SAVE_LABEL[saveStatus.state] || SAVE_LABEL.saved;
   const reloadAll = () => loadData(me);
@@ -808,36 +857,81 @@ function AppConnected() {
       <style>{CSS}</style>
 
       {/* Capçalera */}
-      <header className="no-print" style={{ background: "var(--deep)", color: "#fff" }}>
-        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "16px 20px" }} className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <img src="/icon-192.png" alt="AquaCurs" style={{ width: 40, height: 40, borderRadius: 11, display: "block", flexShrink: 0 }} />
-            <div>
+      <header className="no-print sn-head">
+        <div style={{ maxWidth: 1180, margin: "0 auto", padding: "14px 20px 12px" }} className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3" style={{ minWidth: 0 }}>
+            <img src="/icon-192.png" alt="AquaCurs" style={{ width: 40, height: 40, borderRadius: 12, display: "block", flexShrink: 0, boxShadow: "0 4px 12px -4px #0009" }} />
+            <div style={{ minWidth: 0 }}>
               <div className="sn-display" style={{ fontWeight: 800, fontSize: "1.18rem", lineHeight: 1 }}>AquaCurs</div>
-              <div style={{ fontSize: ".74rem", marginTop: 2, color: sl.c }} title={saveStatus.error || ""}>
+              <div style={{ fontSize: ".74rem", marginTop: 3, color: sl.c, display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={saveStatus.error || ""}>
+                <span style={{ width: 6, height: 6, borderRadius: 6, background: sl.c, flexShrink: 0 }} />
                 {saveStatus.state === "error" ? `${sl.t}: ${saveStatus.error}` : sl.t}
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="sn-pill" style={{ background: "#ffffff1f", color: "#fff", fontSize: ".7rem" }}><User size={12} /> {me.nom} · {ROLES[role].label}</span>
-            <button className="sn-tab" style={{ color: "#cfe3df", padding: ".4rem .6rem" }} onClick={() => setShowPw(true)} title="Canviar el meu codi"><KeyRound size={15} /> Codi</button>
-            <button className="sn-tab" style={{ color: "#cfe3df", padding: ".4rem .6rem" }} onClick={logout}><LogOut size={15} /> Eixir</button>
+          <div className="sn-acc" style={{ position: "relative" }}>
+            <button className="flex items-center gap-2" style={{ background: "none", border: "none", color: "#fff", cursor: "pointer", padding: 0 }} onClick={() => setMenu((v) => !v)} aria-label="El meu compte">
+              <span className="hidden sm:block" style={{ textAlign: "right", lineHeight: 1.15 }}>
+                <span className="sn-display" style={{ display: "block", fontWeight: 700, fontSize: ".88rem" }}>{me.nom}</span>
+                <span style={{ display: "block", fontSize: ".7rem", color: "#a9cdc7" }}>{ROLES[role].label}</span>
+              </span>
+              <span className="sn-avatar">{(me.nom || "?").trim()[0].toUpperCase()}</span>
+            </button>
+            {menu && (
+              <div className="sn-menu">
+                <div style={{ padding: ".55rem .7rem .7rem", borderBottom: "1px solid var(--line)", marginBottom: 4 }}>
+                  <div className="sn-display" style={{ fontWeight: 700 }}>{me.nom}</div>
+                  <div style={{ fontSize: ".76rem", color: "var(--muted)" }}>{ROLES[role].label}</div>
+                </div>
+                <button onClick={() => { setMenu(false); setShowPw(true); }}><IconKey size={19} weight="duotone" color="var(--aqua)" /> Canviar el meu codi</button>
+                <button onClick={() => { setMenu(false); logout(); }}><IconSignOut size={19} weight="duotone" color="var(--coral)" /> Eixir</button>
+              </div>
+            )}
           </div>
         </div>
         {TABS.length > 1 && (
-          <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 20px 14px" }} className="flex gap-1.5 overflow-x-auto">
+          <div style={{ maxWidth: 1180, margin: "0 auto", padding: "0 20px 20px" }} className="sn-toptabs gap-1.5 overflow-x-auto">
             {TABS.map((t) => (
-              <div key={t.id} className={`sn-tab ${activeTab === t.id ? "on" : ""}`} onClick={() => setTab(t.id)}>
-                <t.icon size={17} /> {t.label}
+              <button key={t.id} className={`sn-tab ${activeTab === t.id ? "on" : ""}`} style={{ border: "none", background: activeTab === t.id ? undefined : "none" }} onClick={() => setTab(t.id)}>
+                <t.icon size={19} weight={activeTab === t.id ? "duotone" : "regular"} /> {t.label}
                 {t.id === "msg" && unread > 0 && <span style={{ background: "#E2674A", color: "#fff", borderRadius: 999, fontSize: ".66rem", fontWeight: 800, padding: "1px 6px", marginLeft: 2 }}>{unread}</span>}
-              </div>
+              </button>
             ))}
           </div>
         )}
       </header>
+      {TABS.length > 1 && (() => {
+        // En el mòbil caben 5 botons: si n'hi ha més, els últims van a «Més»
+        const prim = TABS.length > 5 ? [...TABS.filter((t) => t.id !== "msg").slice(0, 4), ...TABS.filter((t) => t.id === "msg")] : TABS;
+        const resta = TABS.filter((t) => !prim.includes(t));
+        const go = (id) => { setTab(id); setMes(false); window.scrollTo({ top: 0 }); };
+        return (
+          <>
+            {mes && <div className="sn-sheet-bg no-print" onClick={() => setMes(false)}><div className="sn-sheet" onClick={(e) => e.stopPropagation()}>
+              {resta.map((t) => (
+                <button key={t.id} className={activeTab === t.id ? "on" : ""} onClick={() => go(t.id)}><t.icon size={24} weight="duotone" /> {t.label}</button>
+              ))}
+            </div></div>}
+            <nav className="sn-bnav no-print">
+              {prim.map((t) => (
+                <button key={t.id} className={activeTab === t.id ? "on" : ""} onClick={() => go(t.id)} aria-label={t.label}>
+                  <span className="ic"><t.icon size={23} weight={activeTab === t.id ? "duotone" : "regular"} /></span>
+                  <span className="lbl">{t.short}</span>
+                  {t.id === "msg" && unread > 0 && <span className="dot">{unread}</span>}
+                </button>
+              ))}
+              {resta.length > 0 && (() => { const on = resta.some((t) => t.id === activeTab); const cur = resta.find((t) => t.id === activeTab); const I = cur ? cur.icon : IconMes; return (
+                <button className={on || mes ? "on" : ""} onClick={() => setMes((v) => !v)} aria-label="Més">
+                  <span className="ic"><I size={23} weight={on ? "duotone" : "regular"} /></span>
+                  <span className="lbl">{cur ? cur.short : "Més"}</span>
+                </button>
+              ); })()}
+            </nav>
+          </>
+        );
+      })()}
 
-      <main key={me.id} style={{ maxWidth: 1180, margin: "0 auto", padding: "22px 20px 60px" }}>
+      <main key={me.id} className="sn-main" style={{ maxWidth: 1180, margin: "0 auto", padding: "22px 20px 60px" }}>
         {activeTab === "notes" && <NotesDiplomes role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
         {activeTab === "alum" && <AlumnesGrups students={students} setStudents={setStudents} me={me} bump={() => setGroupsVer((v) => v + 1)} onGroupSaved={onGroupSaved} />}
         {activeTab === "segu" && <Seguiment students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
@@ -983,7 +1077,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
               <div className="flex items-center gap-2 text-sm" style={{ color: "var(--muted)", marginBottom: 10 }}>
                 <Clock size={14} /> {g.dia} · {g.hora}
               </div>
-              <div className="lane" style={{ marginBottom: 10 }} />
+              <div className="lane-p" style={{ marginBottom: 10 }}><i style={{ width: sc ? `${Math.round((done / sc) * 100)}%` : 0 }} /></div>
               <div className="flex items-center justify-between text-sm">
                 <span style={{ color: "var(--muted)" }}>{all.length} alumnes{sc !== all.length ? ` · notes a ${sc}` : ""}</span>
                 <span style={{ fontWeight: 600, color: done === sc ? "var(--puja)" : "var(--muted)" }}>{done}/{sc} avaluats</span>
@@ -1041,7 +1135,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
           return (
             <div key={s.id} className="sn-row flex items-center justify-between flex-wrap gap-2" style={{ padding: "13px 16px", borderTop: i ? "1px solid var(--line)" : "none" }} onClick={() => setStudentId(s.id)}>
               <div className="flex items-center gap-3">
-                <div style={{ width: 34, height: 34, borderRadius: 9, background: "var(--surface)", display: "grid", placeItems: "center", fontSize: ".8rem", fontWeight: 700, color: "var(--deep)" }}>{s.nom.split(" ")[0][0]}</div>
+                <Progres nom={s.nom} fet={r.evaluated} total={r.total} />
                 <div>
                   <div style={{ fontWeight: 600 }}>{s.nom}</div>
                   <div style={{ fontSize: ".74rem", color: "var(--muted)" }}>#{s.id} · {studentAgeLabel(s)} a l'1/10 · {r.evaluated}/{r.total} ítems</div>
@@ -1222,6 +1316,21 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
     </div>
   );
 }
+// Inicial de l'alumne dins d'un anell que s'ompli a mesura que es posen les notes
+function Progres({ nom, fet, total, size = 38 }) {
+  const p = total ? Math.min(1, fet / total) : 0; const R = 16, C = 2 * Math.PI * R; const ple = p >= 1;
+  return (
+    <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }} title={`${fet}/${total} ítems`}>
+      <svg viewBox="0 0 38 38" width={size} height={size} style={{ position: "absolute", inset: 0, transform: "rotate(-90deg)" }}>
+        <circle cx="19" cy="19" r={R} fill={ple ? "#12B0A01f" : "var(--surface)"} stroke="#d7e6e3" strokeWidth="3" />
+        {p > 0 && <circle cx="19" cy="19" r={R} fill="none" stroke={ple ? "var(--puja)" : "var(--aqua)"} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${C * p} ${C}`} />}
+      </svg>
+      <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontFamily: "var(--ui)", fontWeight: 700, fontSize: ".8rem", color: ple ? "#0a7f73" : "var(--deep)" }}>
+        {ple ? <Check size={15} strokeWidth={3} /> : (nom || "?").trim()[0].toUpperCase()}
+      </div>
+    </div>
+  );
+}
 function Metric({ label, value, sub }) {
   return (
     <div style={{ background: "var(--surface)", borderRadius: 12, padding: "10px 12px" }}>
@@ -1232,6 +1341,22 @@ function Metric({ label, value, sub }) {
 }
 
 /* ============================ DIPLOMA (anvers + revers) ============================ */
+// Vista prèvia del diploma: es dibuixa a 1000 px (com el PDF) i s'escala a l'amplada de la pantalla
+function DipEscala({ children }) {
+  const ref = useRef(null); const inner = useRef(null);
+  const [sc, setSc] = useState(1); const [h, setH] = useState(null);
+  useLayoutEffect(() => {
+    const el = ref.current, inn = inner.current; if (!el || !inn) return;
+    const upd = () => { const k = Math.min(1, el.clientWidth / 1000); setSc(k); setH(inn.offsetHeight * k); };
+    upd(); const ro = new ResizeObserver(upd); ro.observe(el); ro.observe(inn);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="dip-escala" style={{ width: "100%", height: h ?? "auto", overflow: "hidden" }}>
+      <div ref={inner} className="dip-escala-in" style={{ width: 1000, transform: `scale(${sc})`, transformOrigin: "top left", display: "grid", gap: 16 }}>{children}</div>
+    </div>
+  );
+}
 function Diploma({ student, level, group: g0, scores, recOverride, comment, itemsSnap, forceRec }) {
   // Signa el monitor que posa les notes a l'alumne (en grups amb dos monitors)
   const group = student && student.monitorNotes ? { ...g0, monitor: student.monitorNotes } : g0;
@@ -1669,7 +1794,7 @@ function DiplomaModal({ students, level, group, scoresFor, overrideFor, commentF
                     </div>
                   </div>
                 )}
-                <Diploma student={e.student} level={level} group={group} scores={e.scores} recOverride={e.recOverride} comment={e.comment} />
+                <DipEscala><Diploma student={e.student} level={level} group={group} scores={e.scores} recOverride={e.recOverride} comment={e.comment} /></DipEscala>
               </div>
             );
           })}
@@ -1879,12 +2004,15 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
     const names = [...named, ...(GROUPS.some((g) => !g.monitor) ? [UNASSIGNED] : [])];
     const empty = () => ({ total: 0, pendent: 0, encurs: 0, avaluat: 0, llest: 0, enviat: 0 });
     const totals = empty();
+    // Cada alumne va amb qui li posa les notes (en grups de dos monitors pot ser el segon)
+    const owner = (s, g) => { const n = notesMonitorOf(s); return n && names.includes(n) ? n : monitorOf(g); };
     const monitors = names.map((nom) => {
-      const groups = GROUPS.filter((g) => monitorOf(g) === nom).map((g) => {
-        const kids = students.filter((s) => s.grupId === g.id).map((s) => ({ s, st: studentStatus(s, evals) }))
+      const groups = GROUPS.filter((g) => monitorOf(g) === nom || isMonitorOf(g, nom)).map((g) => {
+        const all = students.filter((s) => s.grupId === g.id);
+        const kids = all.filter((s) => owner(s, g) === nom).map((s) => ({ s, st: studentStatus(s, evals) }))
           .sort((a, b) => a.s.nom.localeCompare(b.s.nom));
-        return { g, kids };
-      });
+        return { g, kids, buit: all.length === 0 };
+      }).filter(({ g, kids, buit }) => kids.length > 0 || (buit && monitorOf(g) === nom));
       const c = empty();
       groups.forEach(({ kids }) => kids.forEach(({ st }) => { c.total++; c[st]++; totals.total++; totals[st]++; }));
       return { nom, groups, c };
@@ -1971,9 +2099,7 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
               <div className="sn-row" style={{ padding: "14px 16px", cursor: groups.length ? "pointer" : "default" }} onClick={() => groups.length && setOpen(isOpen ? (filtrant ? `-${nom}` : null) : nom)}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3" style={{ minWidth: 0 }}>
-                    <div style={{ width: 38, height: 38, borderRadius: 11, background: "var(--surface)", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                      <User size={18} color={nom === UNASSIGNED ? "var(--coral)" : "var(--deep)"} />
-                    </div>
+                    {nom === UNASSIGNED ? <div style={{ width: 40, height: 40, borderRadius: 12, background: "#E2674A14", display: "grid", placeItems: "center", flexShrink: 0 }}><User size={18} color="var(--coral)" /></div> : <Avatar nom={nom} size={40} />}
                     <div style={{ minWidth: 0 }}>
                       <div className="sn-display" style={{ fontWeight: 700, color: nom === UNASSIGNED ? "var(--coral)" : "var(--ink)" }}>{nom}</div>
                       <div style={{ fontSize: ".76rem", color: "var(--muted)" }}>
@@ -2758,11 +2884,11 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
         <button className="sn-btn sn-btn-dark" onClick={() => { setForm({ mode: "new", initial: { grupId: gid || null } }); window.scrollTo({ top: 0, behavior: "smooth" }); }}><User size={16} /> Nou alumne</button>
       </div>
       {msg && <div className="sn-card mb-3" style={{ padding: "10px 14px", fontSize: ".86rem", background: msg.t === "ok" ? "#2a9d8f14" : "#f08a5d14", color: msg.t === "ok" ? "#0a6e5c" : "var(--coral)" }}>{msg.m}</div>}
-      {form && <StudentForm key={form.mode + (form.initial?.id || "") + (form.fromEspera || "")} initial={form.initial} students={students} title={form.mode === "edit" ? `Editar ${form.initial.nom}` : "Nou alumne"} saveLabel={form.mode === "edit" ? "Guardar canvis" : "Inscriure"} onSave={saveStudent} onCancel={() => setForm(null)} />}
+      {form && <StudentForm key={form.mode + (form.initial?.id || "") + (form.fromEspera || "") + ":" + (form.initial?.grupId || "")} initial={form.initial} students={students} title={form.mode === "edit" ? `Editar ${form.initial.nom}` : "Nou alumne"} saveLabel={form.mode === "edit" ? "Guardar canvis" : "Inscriure"} onSave={saveStudent} onCancel={() => setForm(null)} />}
 
       <div className="flex items-center gap-2 mb-3" style={{ position: "relative" }}>
         <Search size={16} style={{ position: "absolute", left: 12, color: "var(--muted)" }} />
-        <input className="sn-input" style={{ paddingLeft: 36 }} placeholder="Codi del grup (p. ex. NXTMJ03), nivell, monitor o alumne…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="sn-input" style={{ paddingLeft: 36 }} placeholder="Número de grup (p. ex. 6758), nivell, monitor o alumne…" value={q} onChange={(e) => setQ(e.target.value)} />
         {q && <button className="sn-btn sn-btn-ghost" style={{ padding: ".5rem .6rem" }} onClick={() => setQ("")}><X size={15} /></button>}
       </div>
 
@@ -2829,7 +2955,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
                       {s.baixa && <BaixaPill />}
                     </div>
                   </div>
-                  {s.observacions && <div style={{ fontSize: ".74rem", color: "var(--muted)", marginTop: 2 }}>📝 {s.observacions}</div>}
+                  {s.observacions && <div style={{ fontSize: ".74rem", color: "var(--muted)", marginTop: 3, display: "flex", gap: 5, alignItems: "flex-start" }}><IconNota size={14} weight="duotone" color="#b7791f" style={{ flexShrink: 0, marginTop: 1 }} /> {s.observacions}</div>}
                   <div className="flex gap-1.5 flex-wrap" style={{ marginTop: 6 }}>
                     {!s.extra && <>
                       <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem" }} onClick={() => { setForm({ mode: "edit", initial: { id: s.id, nom: s.nom, email: s.email, naixement: s.naixement, grupId: s.grupId, dies: s.dies, observacions: s.observacions || "" } }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>
@@ -3136,7 +3262,7 @@ function HistDiploma({ dip, season, onClose }) {
           </div>
         </div>
         {err && <div style={{ background: "#fff", color: "var(--coral)", padding: "8px 14px", fontSize: ".84rem" }}>{err}</div>}
-        <div style={{ background: "#fff", borderRadius: "0 0 14px 14px", padding: 16, display: "grid", gap: 16 }}>{dipEl}</div>
+        <div style={{ background: "#fff", borderRadius: "0 0 14px 14px", padding: 16, display: "grid", gap: 16 }}><DipEscala>{dipEl}</DipEscala></div>
         {/* Còpia fora de pantalla a mida fixa: és la que es converteix en PDF */}
         <div ref={ref} data-pdf-root style={{ position: "fixed", left: -10000, top: 0, width: 1000, background: "#fff", display: "grid", gap: 16 }}>{dipEl}</div>
       </div>
