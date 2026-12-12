@@ -74,7 +74,9 @@ button.sn-card:hover{transform:translateY(-2px);border-color:#bfe3dc;box-shadow:
 .lane-p{position:relative;height:6px;border-radius:6px;background:repeating-linear-gradient(90deg,#27BBD240 0 14px,transparent 14px 26px)}
 .lane-p > i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:repeating-linear-gradient(90deg,var(--aqua) 0 14px,#12B0A066 14px 26px);transition:width .3s}
 /* CAPÇALERA: aigua fosca amb una ona al peu */
-.sn-head{background:radial-gradient(120% 140% at 0% 0%,#0d4652 0%,#07313A 55%,#062a32 100%);color:#fff;position:relative}
+.sn-head{background:radial-gradient(120% 140% at 0% 0%,#0d4652 0%,#07313A 55%,#062a32 100%);color:#fff;position:relative;padding-top:env(safe-area-inset-top)}
+/* En el mòbil la capçalera queda fixa a dalt: la zona del rellotge sempre és fosca i no s'hi veu el contingut passant per sota */
+@media (max-width:760px){.sn-head{position:sticky;top:0;z-index:30}.sn-head:after{height:10px;background-size:100% 10px}}
 .sn-head:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 14' preserveAspectRatio='none'%3E%3Cpath d='M0 14V7c100 0 100-6 200-6s100 6 200 6 100-6 200-6 100 6 200 6 100-6 200-6 100 6 200 6v7z' fill='%23ECF4F2'/%3E%3C/svg%3E") bottom/100% 14px no-repeat;pointer-events:none}
 .sn-head .sn-tab{color:#a9cdc7;padding:.6rem .95rem;font-family:var(--ui)}
 .sn-head .sn-tab:hover{background:#ffffff12;color:#fff}
@@ -89,7 +91,7 @@ button.sn-card:hover{transform:translateY(-2px);border-color:#bfe3dc;box-shadow:
 .sn-bnav{display:none}
 @media (max-width:760px){
   .sn-toptabs{display:none}
-  .sn-bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#ffffffee;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -10px 24px -18px rgba(7,49,58,.35)}
+  .sn-bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -10px 24px -18px rgba(7,49,58,.35)}
   .sn-bnav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;padding:2px 0;cursor:pointer;color:#6b8a88;font-family:var(--ui);font-weight:600;font-size:.64rem;position:relative}
   .sn-bnav .ic{width:46px;height:30px;border-radius:999px;display:grid;place-items:center;transition:background .15s}
   .sn-bnav button.on{color:var(--deep)}
