@@ -1,7 +1,9 @@
 import { generarObservacions } from "./observacions.js";
 import Historic from "./historic.jsx";
 import Avisos from "./avisos.jsx";
-import { TAB_ICON, IconKey, IconSignOut, IconMes, IconNota, IconAjustos, Avatar } from "./icones.jsx";
+import FaceIdOferta from "./faceidOferta.jsx";
+import { potFaceId, credDe, desactivar as desactivarFid, nomBio } from "./faceid.js";
+import { TAB_ICON, IconKey, IconSignOut, IconMes, IconNota, IconAjustos, IconCara, Avatar } from "./icones.jsx";
 import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from "react";
 import {
   Waves, Users, ClipboardList, BarChart3, Dumbbell, Database, ChevronRight,
@@ -698,6 +700,16 @@ function AppConnected() {
   const [unread, setUnread] = useState(0);
   const [menu, setMenu] = useState(false);
   const [mes, setMes] = useState(false);
+  // Face ID: oferta després d'entrar amb el codi (mòbil) i opció al menú d'ajustos
+  const [oferir, setOferir] = useState(null);   // null | { login, desDeMenu }
+  const [potFid, setPotFid] = useState(false);
+  const [fidVer, setFidVer] = useState(0);
+  useEffect(() => { potFaceId().then(setPotFid); }, []);
+  useEffect(() => {
+    if (!ready || !me) return;
+    let l = null; try { l = sessionStorage.getItem("aquacurs:fid-oferir"); sessionStorage.removeItem("aquacurs:fid-oferir"); } catch {}
+    if (l && l === me.login) potFaceId().then((ok) => ok && setOferir({ login: l, desDeMenu: false }));
+  }, [ready, me]);
   useEffect(() => {
     if (!menu) return;
     const close = (e) => { if (!e.target.closest || !e.target.closest(".sn-acc")) setMenu(false); };
@@ -886,6 +898,9 @@ function AppConnected() {
                   <div style={{ fontSize: ".76rem", color: "var(--muted)" }}>{ROLES[role].label}</div>
                 </div>
                 <button onClick={() => { setMenu(false); setShowPw(true); }}><IconKey size={19} weight="duotone" color="var(--aqua)" /> Canviar el meu codi</button>
+                {potFid && me.login && (credDe(me.login)
+                  ? <button key={"f" + fidVer} onClick={async () => { setMenu(false); await desactivarFid(me.login); setFidVer((v) => v + 1); }}><IconCara size={19} weight="duotone" color="var(--muted)" /> No entrar més amb {nomBio()}</button>
+                  : <button key={"f" + fidVer} onClick={() => { setMenu(false); setOferir({ login: me.login, desDeMenu: true }); }}><IconCara size={19} weight="duotone" color="var(--aqua)" /> Entrar amb {nomBio()}</button>)}
                 <button onClick={() => { setMenu(false); logout(); }}><IconSignOut size={19} weight="duotone" color="var(--coral)" /> Eixir</button>
               </div>
             )}
@@ -951,6 +966,7 @@ function AppConnected() {
         {activeTab === "recep" && <Recepcio students={students} setStudents={setStudents} me={me} isCoord={isCoordRole(role)} bump={() => setGroupsVer((v) => v + 1)} />}
       </main>
       {showPw && <ChangePasswordModal onClose={() => setShowPw(false)} />}
+      {oferir && <FaceIdOferta login={oferir.login} desDeMenu={oferir.desDeMenu} onClose={() => { setOferir(null); setFidVer((v) => v + 1); }} />}
     </div>
   );
 }

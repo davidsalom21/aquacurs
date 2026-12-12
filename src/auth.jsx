@@ -3,7 +3,8 @@
    ============================================================ */
 import React, { useEffect, useState } from "react";
 import { User, Users, BarChart3, ConciergeBell, ChevronLeft, Loader2, X, Check, KeyRound, Eye, EyeOff, Trash2, UserPlus, AlertTriangle, ShieldCheck } from "lucide-react";
-import { ROLE_ICON } from "./icones.jsx";
+import { ROLE_ICON, IconCara } from "./icones.jsx";
+import { esMobil, nomBio, credDe, noPreguntar, preparaEntrar, entrar as entrarFid, oblida } from "./faceid.js";
 import { fetchLoginList, signIn, changePassword, adminUsers, saveGroup } from "./db.js";
 
 export const ROLE_INFO = {
@@ -72,8 +73,31 @@ export function Login({ onLoggedIn }) {
   const enter = async () => {
     if (!code || busy) return;
     setBusy(true); setErr("");
-    try { const session = await signIn(person.login, code); onLoggedIn(session); }
+    try {
+      const session = await signIn(person.login, code);
+      // En el mòbil, després d'entrar amb el codi l'app oferirà Face ID (si no està activat ni s'ha dit «no tornar a preguntar»)
+      if (esMobil() && !credDe(person.login) && !noPreguntar(person.login)) { try { sessionStorage.setItem("aquacurs:fid-oferir", person.login); } catch {} }
+      onLoggedIn(session);
+    }
     catch (e) { setErr(e.message); setBusy(false); }
+  };
+  // Face ID: es prepara en triar el nom perquè, en tocar el botó, el mòbil demane la cara de seguida
+  const [fid, setFid] = useState(null);   // null | "carregant" | { prep } | "error"
+  useEffect(() => {
+    setFid(null);
+    if (!person || !esMobil() || !credDe(person.login)) return;
+    let ok = true; setFid("carregant");
+    preparaEntrar(person.login).then((prep) => ok && setFid({ prep })).catch((e) => { if (!ok) return; if (e.cap) oblida(person.login); setFid(e.cap ? null : "error"); });
+    return () => { ok = false; };
+  }, [person]);
+  const enterFid = async () => {
+    if (!fid || !fid.prep || busy) return;
+    setBusy(true); setErr("");
+    try { const session = await entrarFid(person.login, fid.prep); onLoggedIn(session); }
+    catch (e) {
+      setErr(e.message); setBusy(false);
+      if (credDe(person.login)) preparaEntrar(person.login).then((prep) => setFid({ prep })).catch(() => setFid(null)); else setFid(null);
+    }
   };
 
   const hasCoord = (list || []).some((p) => p.rol === "coord_nat" || p.rol === "coord_gen");
@@ -125,10 +149,18 @@ export function Login({ onLoggedIn }) {
           <div style={{ maxWidth: 380 }}>
             <button className="sn-btn sn-btn-ghost" style={{ marginBottom: 14 }} onClick={() => { setPerson(null); setErr(""); }}><ChevronLeft size={16} /> Tornar</button>
             <h2 className="sn-display" style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: 4 }}>Hola, {person.nom}</h2>
-            <p style={{ color: "var(--muted)", marginBottom: 16 }}>Escriu el teu codi per a entrar.</p>
+            <p style={{ color: "var(--muted)", marginBottom: 16 }}>{fid ? `Entra amb ${nomBio()} o escriu el teu codi.` : "Escriu el teu codi per a entrar."}</p>
             <ErrorBox>{err}</ErrorBox>
-            <PasswordInput value={code} onChange={setCode} placeholder="Codi" autoFocus onEnter={enter} />
-            <button className="sn-btn sn-btn-primary w-full justify-center" style={{ marginTop: 12, opacity: code && !busy ? 1 : .6 }} disabled={!code || busy} onClick={enter}>
+            {fid && fid !== "error" && (
+              <>
+                <button className="sn-btn sn-btn-primary w-full justify-center" style={{ padding: ".95rem 1.15rem", fontSize: "1rem" }} disabled={busy || fid === "carregant"} onClick={enterFid}>
+                  {busy || fid === "carregant" ? <Loader2 size={18} className="animate-spin" /> : <IconCara size={22} weight="duotone" />} Entrar amb {nomBio()}
+                </button>
+                <div className="flex items-center gap-3" style={{ margin: "16px 0 12px", color: "var(--muted)", fontSize: ".78rem" }}><span style={{ flex: 1, height: 1, background: "var(--line)" }} /> o amb el codi <span style={{ flex: 1, height: 1, background: "var(--line)" }} /></div>
+              </>
+            )}
+            <PasswordInput value={code} onChange={setCode} placeholder="Codi" autoFocus={!fid} onEnter={enter} />
+            <button className={`sn-btn ${fid && fid !== "error" ? "sn-btn-ghost" : "sn-btn-primary"} w-full justify-center`} style={{ marginTop: 12, opacity: code && !busy ? 1 : .6 }} disabled={!code || busy} onClick={enter}>
               {busy ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />} Entrar
             </button>
             <p style={{ fontSize: ".78rem", color: "var(--muted)", marginTop: 12 }}>Si no recordes el codi, demana a coordinació que te'l restablisca.</p>
