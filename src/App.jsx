@@ -1859,7 +1859,7 @@ function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
 const FILTERS = [
   { id: "tots", label: "Tots", test: () => true },
   { id: "pend", label: "Sense avaluar", test: (st) => st === "pendent" || st === "encurs" },
-  { id: "aval", label: "Avaluats", test: (st) => st === "avaluat" },
+  { id: "aval", label: "Avaluats", test: (st) => st === "avaluat" || st === "llest" || st === "enviat" },
   { id: "llest", label: "Diploma revisat", test: (st) => st === "llest" },
   { id: "env", label: "Enviats", test: (st) => st === "enviat" },
 ];
@@ -1945,18 +1945,27 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
       )}
 
       <div className="flex gap-1.5 flex-wrap mb-4">
-        {FILTERS.map((x) => (
-          <button key={x.id} className="sn-pill" style={{ border: "none", cursor: "pointer", padding: ".35rem .8rem", background: filter === x.id ? "var(--deep)" : "#fff", color: filter === x.id ? "#fff" : "var(--deep)" }} onClick={() => setFilter(x.id)}>{x.label}</button>
-        ))}
+        {FILTERS.map((x) => {
+          // Quants alumnes compleixen cada filtre (comptant tots els monitors)
+          const n = data.monitors.reduce((a, m) => a + m.groups.reduce((b, gr) => b + gr.kids.filter(({ st }) => x.test(st)).length, 0), 0);
+          return (
+            <button key={x.id} className="sn-pill" style={{ border: "none", cursor: "pointer", padding: ".35rem .8rem", background: filter === x.id ? "var(--deep)" : "#fff", color: filter === x.id ? "#fff" : "var(--deep)" }} onClick={() => setFilter(x.id)}>{x.label} ({n})</button>
+          );
+        })}
       </div>
+      {filter !== "tots" && <p style={{ fontSize: ".8rem", color: "var(--muted)", marginTop: -8, marginBottom: 12 }}>Només es mostren els monitors, grups i alumnes amb «{f.label}».</p>}
 
       <div style={{ display: "grid", gap: 10 }}>
-        {data.monitors.map(({ nom, groups, c }) => {
-          const isOpen = open === nom;
+        {filter !== "tots" && !data.monitors.some((m) => m.groups.some((gr) => gr.kids.some(({ st }) => f.test(st)))) && (
+          <div className="sn-card" style={{ background: "#fff", padding: 16, color: "var(--muted)", fontSize: ".88rem" }}>Cap alumne amb este filtre.</div>
+        )}
+        {data.monitors.filter((m) => filter === "tots" || m.groups.some((gr) => gr.kids.some(({ st }) => f.test(st)))).map(({ nom, groups, c }) => {
+          const filtrant = filter !== "tots";
+          const isOpen = open === nom || (filtrant && open !== `-${nom}`);
           const pct = c.total ? Math.round((evaluated(c) / c.total) * 100) : 0;
           return (
             <div key={nom} className="sn-card sn-shadow" style={{ background: "#fff", overflow: "hidden" }}>
-              <div className="sn-row" style={{ padding: "14px 16px", cursor: groups.length ? "pointer" : "default" }} onClick={() => groups.length && setOpen(isOpen ? null : nom)}>
+              <div className="sn-row" style={{ padding: "14px 16px", cursor: groups.length ? "pointer" : "default" }} onClick={() => groups.length && setOpen(isOpen ? (filtrant ? `-${nom}` : null) : nom)}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3" style={{ minWidth: 0 }}>
                     <div style={{ width: 38, height: 38, borderRadius: 11, background: "var(--surface)", display: "grid", placeItems: "center", flexShrink: 0 }}>
@@ -1991,7 +2000,7 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
                 )}
               </div>
 
-              {isOpen && groups.map(({ g, kids }) => {
+              {isOpen && groups.filter(({ kids }) => !filtrant || kids.some(({ st }) => f.test(st))).map(({ g, kids }) => {
                 const shown = kids.filter(({ st }) => f.test(st));
                 const readyHere = kids.filter(({ st }) => st === "llest").length;
                 return (
