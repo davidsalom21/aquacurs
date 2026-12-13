@@ -10,7 +10,7 @@ import {
   ChevronLeft, Printer, Check, Award, AlertTriangle, ArrowUpRight, Minus,
   RotateCcw, Upload, Download, Search, X, Loader2, FileSpreadsheet, Sparkles,
   Calendar, Clock, User, Mail, Send, Trash2, UserMinus, KeyRound, LogOut, BookOpen, Shuffle, History, Bell
-} from "lucide-react";
+, HelpCircle } from "lucide-react";
 import {
   waitForPaint, diplomaElementToPdfBase64, sendDiplomaEmail, EMAIL_RE
 } from "./diplomaPdf.js";
@@ -376,8 +376,39 @@ function deleteStudentEverywhere(setStudents, setEvals, sid) {
   setStudents((prev) => prev.filter((s) => s.id !== sid));
   setEvals((prev) => { const next = { ...prev }; delete next[evKey(sid)]; return next; });
 }
-function BaixaPill() {
+function BaixaPill({ b }) {
+  if (b && b.dubte) return <span className="sn-pill" style={{ background: "#e2a23a22", color: "#8a5a10", whiteSpace: "nowrap" }}><HelpCircle size={11} /> Baixa? · per revisar</span>;
   return <span className="sn-pill" style={{ background: "#f08a5d22", color: "var(--coral)", whiteSpace: "nowrap" }}><UserMinus size={11} /> Avís de baixa</span>;
+}
+const MOTIU_DUBTE = "No el reconeix o fa temps que no ve: revisar si continua apuntat o s'ha donat de baixa.";
+// Botó «Baixa?» de la llista del monitor: demana confirmació i avisa coordinació perquè ho revise
+function BaixaDubte({ student, monitorName, setStudents }) {
+  const [obert, setObert] = useState(false);
+  const nom = student.nom.split(" ")[0];
+  return (
+    <>
+      <button className="sn-btn sn-btn-ghost" title="Demanar a coordinació que revise si continua apuntat"
+        style={{ padding: ".22rem .5rem", fontSize: ".72rem", color: "#8a5a10", borderColor: "#e2a23a66", background: "#fff" }}
+        onClick={(e) => { e.stopPropagation(); setObert(true); }}>Baixa?</button>
+      {obert && (
+        <div onClick={(e) => { e.stopPropagation(); setObert(false); }} style={{ position: "fixed", inset: 0, background: "#07313acc", zIndex: 70, display: "grid", placeItems: "center", padding: 18, cursor: "default" }}>
+          <div className="sn-card" onClick={(e) => e.stopPropagation()} style={{ background: "#fff", padding: 20, maxWidth: 380, width: "100%" }}>
+            <div className="sn-display" style={{ fontWeight: 800, fontSize: "1.1rem", marginBottom: 6 }}>Revisar si {nom} continua apuntat</div>
+            <p style={{ color: "var(--muted)", fontSize: ".88rem", lineHeight: 1.5, marginBottom: 14 }}>
+              S'enviarà un avís a coordinació perquè comprove si <b style={{ color: "var(--ink)" }}>{student.nom}</b> continua apuntat o s'ha donat de baixa. De moment no s'esborra res.
+            </p>
+            <div className="flex gap-2">
+              <button className="sn-btn sn-btn-primary" style={{ flex: 1, justifyContent: "center" }}
+                onClick={() => { setBaixaRequest(setStudents, student.id, { at: new Date().toISOString(), per: monitorName || "", motiu: MOTIU_DUBTE, dubte: true }); setObert(false); }}>
+                Sí, envia-ho
+              </button>
+              <button className="sn-btn sn-btn-ghost" style={{ flex: 1, justifyContent: "center" }} onClick={() => setObert(false)}>Cancel·lar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }
 // Botó d'esborrar amb confirmació en dos tocs (es desarma sol als 5 segons)
 function ConfirmDelete({ onConfirm, compact, label = "Esborrar alumne" }) {
@@ -410,9 +441,9 @@ function BaixaPanel({ student, isCoord, monitorName, setStudents, onDelete }) {
   if (!isCoord) {
     if (b) return (
       <div style={box}>
-        <div className="flex items-center gap-1.5" style={{ fontWeight: 700, marginBottom: 3 }}><UserMinus size={14} /> Avís de baixa enviat ({fmtDate(b.at)})</div>
+        <div className="flex items-center gap-1.5" style={{ fontWeight: 700, marginBottom: 3 }}><UserMinus size={14} /> {b.dubte ? "Demanat a coordinació que ho revise" : "Avís de baixa enviat"} ({fmtDate(b.at)})</div>
         {b.motiu && <div style={{ marginBottom: 4 }}>«{b.motiu}»</div>}
-        <div style={{ color: "var(--muted)", marginBottom: 6 }}>Coordinació el revisarà i l'esborrarà.</div>
+        <div style={{ color: "var(--muted)", marginBottom: 6 }}>{b.dubte ? "Coordinació comprovarà si continua apuntat." : "Coordinació el revisarà i l'esborrarà."}</div>
         <button className="sn-btn sn-btn-ghost" style={{ padding: ".35rem .6rem", fontSize: ".74rem" }} onClick={() => setBaixaRequest(setStudents, student.id, null)}>Anul·lar l'avís</button>
       </div>
     );
@@ -439,9 +470,9 @@ function BaixaPanel({ student, isCoord, monitorName, setStudents, onDelete }) {
     <div>
       {b && (
         <div style={box}>
-          <div className="flex items-center gap-1.5" style={{ fontWeight: 700, marginBottom: 3 }}><UserMinus size={14} /> {b.per || "El monitor"} ha avisat de baixa ({fmtDate(b.at)})</div>
+          <div className="flex items-center gap-1.5" style={{ fontWeight: 700, marginBottom: 3 }}><UserMinus size={14} /> {b.per || "El monitor"} {b.dubte ? "demana revisar si continua apuntat" : "ha avisat de baixa"} ({fmtDate(b.at)})</div>
           {b.motiu && <div style={{ marginBottom: 6 }}>«{b.motiu}»</div>}
-          <button className="sn-btn sn-btn-ghost" style={{ padding: ".35rem .6rem", fontSize: ".74rem" }} onClick={() => setBaixaRequest(setStudents, student.id, null)}>Descartar l'avís</button>
+          <button className="sn-btn sn-btn-ghost" style={{ padding: ".35rem .6rem", fontSize: ".74rem" }} onClick={() => setBaixaRequest(setStudents, student.id, null)}>{b.dubte ? "Continua apuntat" : "Descartar l'avís"}</button>
         </div>
       )}
       <ConfirmDelete onConfirm={onDelete} />
@@ -1161,7 +1192,8 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 {tags}
-                {s.baixa && <BaixaPill />}
+                {s.baixa && <BaixaPill b={s.baixa} />}
+                {!isCoord && !s.baixa && <BaixaDubte student={s} monitorName={monitor || group.monitor} setStudents={setStudents} />}
                 {evals[evKey(s.id)] && evals[evKey(s.id)].copiat && <span className="sn-pill" style={{ background: "#2f6f9f14", color: "#2f6f9f" }}>Per revisar</span>}
                 {isAtLeast(studentStatus(s, evals), "llest") && <StatusPill st={studentStatus(s, evals)} />}
                 {showRec() && af.agePromoted && <span className="sn-pill" style={{ background: "var(--sun)1c", color: "#8a5a10" }} title="Promociona per edat"><AlertTriangle size={11} /> edat</span>}
@@ -2070,7 +2102,7 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
       {avisos.length > 0 && (
         <div className="sn-card sn-shadow mb-4" style={{ background: "#fff", overflow: "hidden", border: "1px solid #f08a5d66" }}>
           <div className="flex items-center gap-2" style={{ padding: "12px 16px", background: "#f08a5d14", color: "#9a4a2a", fontWeight: 700 }}>
-            <UserMinus size={17} /> Avisos de baixa ({avisos.length})
+            <UserMinus size={17} /> Avisos de baixa i alumnes per revisar ({avisos.length})
           </div>
           {avisos.map((s) => {
             const g = groupById(s.grupId);
@@ -2079,12 +2111,12 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: ".88rem" }}>{s.nom}</div>
                   <div style={{ fontSize: ".74rem", color: "var(--muted)" }}>
-                    {g ? `${g.nivell} · ${g.dia} ${g.hora}` : "Sense grup"} · avisat per {s.baixa.per || "—"} el {fmtDate(s.baixa.at)}
+                    {g ? `${g.nivell} · ${g.dia} ${g.hora}` : "Sense grup"} · {s.baixa.dubte ? "demana revisar-ho" : "avisat per"} {s.baixa.dubte ? (s.baixa.per ? `(${s.baixa.per})` : "") : (s.baixa.per || "—")} el {fmtDate(s.baixa.at)}
                   </div>
-                  {s.baixa.motiu && <div style={{ fontSize: ".76rem", color: "#9a4a2a", marginTop: 2 }}>«{s.baixa.motiu}»</div>}
+                  {s.baixa.dubte ? <div style={{ marginTop: 3 }}><BaixaPill b={s.baixa} /></div> : s.baixa.motiu && <div style={{ fontSize: ".76rem", color: "#9a4a2a", marginTop: 2 }}>«{s.baixa.motiu}»</div>}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <button className="sn-btn sn-btn-ghost" style={{ padding: ".35rem .6rem", fontSize: ".74rem" }} onClick={() => setBaixaRequest(setStudents, s.id, null)}>Descartar</button>
+                  <button className="sn-btn sn-btn-ghost" style={{ padding: ".35rem .6rem", fontSize: ".74rem" }} onClick={() => setBaixaRequest(setStudents, s.id, null)}>{s.baixa.dubte ? "Continua apuntat" : "Descartar"}</button>
                   <ConfirmDelete compact onConfirm={() => deleteStudentEverywhere(setStudents, setEvals, s.id)} />
                 </div>
               </div>
@@ -2165,7 +2197,7 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
                           <div style={{ fontWeight: 600, fontSize: ".86rem" }}>{s.nom}</div>
                           <div style={{ fontSize: ".72rem", color: s.email ? "var(--muted)" : "var(--coral)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.email || "sense email"}</div>
                         </div>
-                        <div className="flex items-center gap-1.5">{s.baixa && <BaixaPill />}<StatusPill st={st} /></div>
+                        <div className="flex items-center gap-1.5">{s.baixa && <BaixaPill b={s.baixa} />}<StatusPill st={st} /></div>
                       </div>
                     ))}
                   </div>
@@ -2712,7 +2744,7 @@ function Dades({ students, setStudents, setEvals, onGroupSaved }) {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {s.baixa && <BaixaPill />}
+                  {s.baixa && <BaixaPill b={s.baixa} />}
                   <span style={{ color: "var(--muted)", fontSize: ".8rem" }}>{g ? `${g.nivell} · ${g.hora}` : "Sense grup"}</span>
                   <ConfirmDelete compact onConfirm={() => { deleteStudentEverywhere(setStudents, setEvals, s.id); setMsg({ t: "ok", m: `Alumne esborrat: ${s.nom}.` }); }} />
                 </div>
@@ -2731,7 +2763,7 @@ const groupCap = (g) => g.capacitat ?? (LEVEL_CAP[g.nivell] || 10) * Math.max(1,
 const goesOn = (dies, d) => !dies || !dies.length || dies.includes(d);
 // Alumnes que ocupen plaça cada dia (sense comptar els que estan de baixa)
 function dayCounts(students, g) {
-  const list = studentsOfGroup(students, g.id).filter((s) => !s.baixa);
+  const list = studentsOfGroup(students, g.id).filter((s) => !s.baixa || s.baixa.dubte);
   return (g.diesSetmana && g.diesSetmana.length ? g.diesSetmana : ["?"]).map((d) => ({
     d, n: list.filter((s) => goesOn(s.extra ? s.extra.dies : s.dies, d)).length,
   }));
@@ -2887,7 +2919,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
     catch (e) { flash("err", e.message); }
   };
   const toggleBaixa = (s) => {
-    setStudents((prev) => prev.map((x) => (x.id === s.id ? { ...x, baixa: x.baixa ? null : { at: new Date().toISOString(), per: who, motiu: "Baixa a recepció" } } : x)));
+    setStudents((prev) => prev.map((x) => (x.id === s.id ? { ...x, baixa: x.baixa && !x.baixa.dubte ? null : { at: new Date().toISOString(), per: who, motiu: "Baixa a recepció" } } : x)));
   };
 
   const box = { background: "#fff", padding: 16 };
@@ -2961,7 +2993,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
             </div>
             <div className="sn-card sn-shadow" style={{ background: "#fff", overflow: "hidden" }}>
               {studentsOfGroup(students, g.id).map((s, i) => (
-                <div key={(s.extra ? "x" : "") + s.id} style={{ padding: "10px 14px", borderTop: i ? "1px solid var(--line)" : "none", opacity: s.baixa ? .6 : 1 }}>
+                <div key={(s.extra ? "x" : "") + s.id} style={{ padding: "10px 14px", borderTop: i ? "1px solid var(--line)" : "none", opacity: s.baixa && !s.baixa.dubte ? .6 : 1 }}>
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div>
                       <div style={{ fontWeight: 600, fontSize: ".9rem" }}>{s.nom} <span style={{ color: "var(--muted)", fontWeight: 400, fontSize: ".76rem" }}>#{s.id > 0 ? s.id : "nou"}</span></div>
@@ -2970,7 +3002,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
                     <div className="flex items-center gap-1 flex-wrap">
                       {diesLabel(s.extra ? s.extra.dies : s.dies) && <span className="sn-pill" style={{ background: "#2f6f9f14", color: "#2f6f9f", fontSize: ".66rem" }}>{diesLabel(s.extra ? s.extra.dies : s.dies)}{numAlumne(s.extra ? s.extra : s, g) !== numGrup(g) ? ` · ${numAlumne(s.extra ? s.extra : s, g)}` : ""}</span>}
                       {s.extra && <span className="sn-pill" style={{ background: "var(--surface)", color: "var(--muted)", fontSize: ".66rem" }}>2n grup · principal {numGrup(groupById(s.grupId))}</span>}
-                      {s.baixa && <BaixaPill />}
+                      {s.baixa && <BaixaPill b={s.baixa} />}
                     </div>
                   </div>
                   {s.observacions && <div style={{ fontSize: ".74rem", color: "var(--muted)", marginTop: 3, display: "flex", gap: 5, alignItems: "flex-start" }}><IconNota size={14} weight="duotone" color="#b7791f" style={{ flexShrink: 0, marginTop: 1 }} /> {s.observacions}</div>}
@@ -2979,7 +3011,8 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
                       <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem" }} onClick={() => { setForm({ mode: "edit", initial: { id: s.id, nom: s.nom, email: s.email, naixement: s.naixement, grupId: s.grupId, dies: s.dies, observacions: s.observacions || "" } }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>
                       <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem" }} onClick={() => setMoveFor({ sid: s.id, grupId: null, dies: null })}>Canviar de grup</button>
                       <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem" }} onClick={() => setExtraFor({ sid: s.id, grupId: null, dies: null })}>Afegir 2n grup</button>
-                      <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem", color: s.baixa ? "var(--deep)" : "var(--coral)" }} onClick={() => toggleBaixa(s)}>{s.baixa ? "Llevar la baixa" : "Marcar baixa"}</button>
+                      <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem", color: s.baixa && !s.baixa.dubte ? "var(--deep)" : "var(--coral)" }} onClick={() => toggleBaixa(s)}>{s.baixa && !s.baixa.dubte ? "Llevar la baixa" : "Marcar baixa"}</button>
+                      {s.baixa && s.baixa.dubte && <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem" }} onClick={() => setStudents((prev) => prev.map((x) => (x.id === s.id ? { ...x, baixa: null } : x)))}>Continua apuntat</button>}
                     </>}
                     {s.extra && <button className="sn-btn sn-btn-ghost" style={{ padding: ".3rem .55rem", fontSize: ".74rem" }} onClick={() => removeExtra(s.id, g.id)}>Llevar d'este grup</button>}
                   </div>
@@ -3213,7 +3246,7 @@ function PassarLlista({ g, iso, me, isCoord, session, onClose }) {
                 <div className="flex gap-1 flex-wrap">
                   {s.dies && <span style={{ fontSize: ".7rem", color: "#2f6f9f" }}>{diesLabel(s.dies)}</span>}
                   {s.extra && <span style={{ fontSize: ".7rem", color: "var(--muted)" }}>· ve també a un altre grup</span>}
-                  {s.baixa && <span style={{ fontSize: ".7rem", color: "var(--coral)" }}>· avís de baixa</span>}
+                  {s.baixa && <span style={{ fontSize: ".7rem", color: s.baixa.dubte ? "#8a5a10" : "var(--coral)" }}>{s.baixa.dubte ? "· baixa? (per revisar)" : "· avís de baixa"}</span>}
                 </div>
               </div>
               {!editing && session && <span style={{ fontSize: ".74rem", fontWeight: 600, color: on ? "var(--puja)" : "var(--coral)" }}>{on ? "Ha vingut" : "No ha vingut"}</span>}
