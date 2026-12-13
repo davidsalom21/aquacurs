@@ -298,7 +298,7 @@ const groupName = (g) => `${g.nivell} · ${g.dia} ${g.hora}`;
 const groupById = (id) => GROUPS.find((g) => g.id === id);
 // Alumnes que van a un segon grup (només llista i assistència; les notes, al grup principal)
 const EXTRAS = [];
-const isCoordRole = (rol) => rol === "coord_nat" || rol === "coord_gen";
+const isCoordRole = (rol) => rol === "coord_nat" || rol === "coord_gen" || rol === "control";
 const groupMonitors = (g) => (g ? (g.monitors && g.monitors.length ? g.monitors : (g.monitor ? [g.monitor] : [])) : []);
 const isMonitorOf = (g, nom) => !!nom && groupMonitors(g).includes(nom);
 // Qui posa les notes a un alumne: el seu monitor de notes o, si no en té, el monitor principal del grup
@@ -696,6 +696,7 @@ const ROLES = {
   coord_nat: { label: "Coordinació de natació", icon: Users, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies.", tabs: ["notes", "asis", "avis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
   coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies.", tabs: ["notes", "asis", "avis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
   recepcio: { label: "Recepció", icon: Users, desc: "Inscriu alumnes, canvia'ls de grup i gestiona la llista d'espera.", tabs: ["recep", "hist", "msg"], defaultTab: "recep" },
+  control: { label: "Control general", icon: Users, desc: "Accés complet per a revisar i provar l'app.", tabs: ["notes", "asis", "avis", "alum", "meto", "msg", "usu"], defaultTab: "notes" },
 };
 
 /* ============================ APP ============================ */

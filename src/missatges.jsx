@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Mail, Send, Inbox, ChevronLeft, Loader2, Reply, PenSquare, Check, Trash2, CheckSquare, Square } from "lucide-react";
 import { fetchUsuaris, fetchMissatges, enviarMissatge, marcarLlegit, esborrarMissatges } from "./db.js";
 
-const ROL_GRUP = { coord_nat: "Coordinació", coord_gen: "Coordinació", recepcio: "Recepció", monitor: "Monitors" };
+const ROL_GRUP = { coord_nat: "Coordinació", coord_gen: "Coordinació", recepcio: "Recepció", monitor: "Monitors", control: "Control general" };
 const fmt = (iso) => { try { const d = new Date(iso); const avui = new Date(); return d.toDateString() === avui.toDateString() ? d.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("ca-ES", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
 
 // Text del missatge. Les sessions enviades des de Metodologia porten títols «▸ …» que es pinten en color.

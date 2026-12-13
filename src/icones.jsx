@@ -2,7 +2,7 @@
 import {
   Certificate, CalendarCheck, BellRinging, UsersThree, IdentificationBadge, CallBell, ClockCounterClockwise,
   CalendarBlank, ClipboardText, BookOpenText, ChatsCircle, ChartBar, Barbell, Database as DatabaseP,
-  PersonSimpleSwim, Lifebuoy, Key, SignOut, ListChecks, DotsThreeCircle, NotePencil, GearSix, ScanSmiley,
+  PersonSimpleSwim, Lifebuoy, Key, SignOut, ListChecks, DotsThreeCircle, NotePencil, GearSix, ScanSmiley, ShieldStar,
 } from "@phosphor-icons/react";
 
 export const TAB_ICON = {
@@ -10,7 +10,7 @@ export const TAB_ICON = {
   recep: CallBell, hist: ClockCounterClockwise, cal: CalendarBlank, aval: ClipboardText, meto: BookOpenText,
   msg: ChatsCircle, segu: ListChecks, taul: ChartBar, ruti: Barbell, dades: DatabaseP,
 };
-export const ROLE_ICON = { monitor: PersonSimpleSwim, coord_nat: Lifebuoy, coord_gen: ChartBar, recepcio: CallBell };
+export const ROLE_ICON = { monitor: PersonSimpleSwim, coord_nat: Lifebuoy, coord_gen: ChartBar, recepcio: CallBell, control: ShieldStar };
 export { Key as IconKey, SignOut as IconSignOut, DotsThreeCircle as IconMes, NotePencil as IconNota, GearSix as IconAjustos, ScanSmiley as IconCara };
 
 // Color estable per a cada nom (per als avatars amb inicials)

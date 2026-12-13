@@ -12,6 +12,7 @@ export const ROLE_INFO = {
   coord_nat: { label: "Coordinació de natació", icon: Users, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies." },
   coord_gen: { label: "Coordinació general", icon: BarChart3, desc: "Segueix el treball de cada monitor, revisa els diplomes i envia'ls a les famílies." },
   recepcio: { label: "Recepció", icon: ConciergeBell, desc: "Inscriu alumnes nous, canvia'ls de grup i gestiona la llista d'espera." },
+  control: { label: "Control general", icon: ShieldCheck, desc: "Accés complet per a revisar i provar l'app." },
 };
 
 function Header({ subtitle }) {
@@ -263,7 +264,7 @@ export function UsersPanel({ profiles, me, onChanged }) {
     if (ok) { setNom(""); setCode(""); }
   };
 
-  const groups = { monitor: [], coord_nat: [], coord_gen: [], recepcio: [] };
+  const groups = { monitor: [], coord_nat: [], coord_gen: [], recepcio: [], control: [] };
   profiles.forEach((p) => (groups[p.rol] || (groups[p.rol] = [])).push(p));
 
   return (

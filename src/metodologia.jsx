@@ -108,7 +108,7 @@ function EnviarSessio({ ses, data, onClose }) {
     fetchUsuaris().then(setUsers).catch((e) => setMsg({ ok: false, t: e.message }));
     if (supabase) supabase.auth.getSession().then(({ data: d }) => setMe(d.session?.user?.id || null)).catch(() => {});
   }, []);
-  const ROL = { monitor: "Monitor/a", coord_nat: "Coordinació", coord_gen: "Coordinació", recepcio: "Recepció" };
+  const ROL = { monitor: "Monitor/a", coord_nat: "Coordinació", coord_gen: "Coordinació", recepcio: "Recepció", control: "Control general" };
   const send = async () => {
     setBusy(true); setMsg(null);
     try {

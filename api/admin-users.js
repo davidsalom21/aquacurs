@@ -7,7 +7,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { adminClient, getCaller, isCoordRole, loginFor } from "../lib/supa.js";
 
-const ROLES = ["monitor", "coord_nat", "coord_gen", "recepcio"];
+const ROLES = ["monitor", "coord_nat", "coord_gen", "recepcio", "control"];
 const clean = (s, n = 60) => String(s ?? "").trim().replace(/\s+/g, " ").slice(0, n);
 function sameKey(a, b) {
   const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || ""));

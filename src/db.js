@@ -103,7 +103,7 @@ async function selectAll(table, columns, build) {
 
 /** Carrega grups, alumnes, avaluacions i (per a coordinació) la llista de perfils. */
 export async function fetchAll(rol) {
-  const isCoord = rol === "coord_nat" || rol === "coord_gen";
+  const isCoord = rol === "coord_nat" || rol === "coord_gen" || rol === "control";
   const isRecepcio = rol === "recepcio";
   TRIMESTRE = await fetchTrimestreActiu();
   const [groups, students, evals, profiles, extras] = await Promise.all([
