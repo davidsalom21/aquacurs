@@ -19,6 +19,7 @@ const K = (login) => "aquacurs:fid:" + String(login || "").toLowerCase();
 const KNO = (login) => "aquacurs:fid-no:" + String(login || "").toLowerCase();
 const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} };
+const JA_EN_TE = "dispositiu";   // el mòbil té la clau però no en sabem l'identificador
 export const credDe = (login) => get(K(login));
 export const noPreguntar = (login) => get(KNO(login)) === "1";
 export const marcaNoPreguntar = (login, v = true) => set(KNO(login), v ? "1" : null);
@@ -43,7 +44,12 @@ export async function preparaActivar() {
 export async function activar(login, prep) {
   let resp;
   try { resp = await startRegistration({ optionsJSON: prep.options }); }
-  catch (e) { if (e && e.name === "InvalidStateError") { /* ja estava activat en este mòbil */ } throw cancelat(e) ? new Error("S'ha cancel·lat.") : e; }
+  catch (e) {
+    // El mòbil ja té la clau d'este compte (p. ex. es va activar des de Safari i ara s'obri des de la icona,
+    // que guarda les dades a banda): no cal tornar-la a crear, només recordar que este mòbil en té.
+    if (e && (e.name === "InvalidStateError" || /previously registered/i.test(e.message || ""))) { set(K(login), JA_EN_TE); marcaNoPreguntar(login, false); return true; }
+    throw cancelat(e) ? new Error("S'ha cancel·lat.") : e;
+  }
   const d = await api({ action: "reg-verify", repteId: prep.repteId, response: resp, dispositiu: esIOS() ? "iPhone/iPad" : "Android" }, prep.token);
   set(K(login), d.credId); marcaNoPreguntar(login, false);
   return true;
@@ -51,12 +57,13 @@ export async function activar(login, prep) {
 export async function desactivar(login) {
   const id = credDe(login);
   set(K(login), null);
-  if (id) { try { await supabase.from("passkeys").delete().eq("id", id); } catch {} }
+  if (id && id !== JA_EN_TE) { try { await supabase.from("passkeys").delete().eq("id", id); } catch {} }
 }
 
 /* ---------- Entrar ---------- */
 export async function preparaEntrar(login) {
-  return api({ action: "login-options", login, credId: credDe(login) });
+  const c = credDe(login);
+  return api({ action: "login-options", login, credId: c && c !== JA_EN_TE ? c : undefined });
 }
 export async function entrar(login, prep) {
   let resp;
