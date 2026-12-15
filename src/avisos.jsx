@@ -6,7 +6,7 @@ import { Search, Loader2, Send, Check, AlertTriangle, Mail, Pencil, X, CheckSqua
 import Registre from "./registre.jsx";
 import { fetchCorreusAvui, fetchFaltes, fetchUltimsAvisos, fetchConfig, saveConfig, enviarAvis, enviarAvisGeneral } from "./db.js";
 
-const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+const EMAIL_RE = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+'-]+(?<!\.)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 const MIN_FALTES = 5;
 const norm = (t) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const fmt = (d) => (d ? new Date(d).toLocaleDateString("ca-ES", { day: "numeric", month: "short" }) : "");
@@ -106,7 +106,7 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
         alumnes: triats.map((s) => ({ studentId: s.id, to: s.email.trim() })),
         onProgress: (fets, total, enviant) => setProg({ fets, total, enviant }),
       });
-      setMsg({ ok: true, t: `Avís general enviat a ${families.length} famíli${families.length === 1 ? "a" : "es"}.${r.baixes ? ` ${r.baixes} s'havien donat de baixa dels avisos generals i no el rebran.` : ""}` });
+      setMsg({ ok: true, t: `Avís general enviat a ${families.length} famíli${families.length === 1 ? "a" : "es"}.${r.baixes ? ` ${r.baixes} s'havien donat de baixa dels avisos generals i no el rebran.` : ""}${r.saltades && r.saltades.length ? ` No s'ha pogut enviar a ${r.saltades.length} adreça/es incorrecta/es: ${r.saltades.join(", ")}.` : ""}` });
       setSel(new Set()); setConfirm(false); window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) { setMsg({ ok: false, t: e.message }); }
     setProg(null); setBusy(false);

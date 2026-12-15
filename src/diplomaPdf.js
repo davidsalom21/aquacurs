@@ -64,7 +64,7 @@ export function pdfFilename(studentName) {
   return `Diploma_${clean || "alumne"}.pdf`;
 }
 
-export const EMAIL_RE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+export const EMAIL_RE = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+'-]+(?<!\.)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
 /** Envia un diploma. Llança un Error amb `.status` si alguna cosa falla. */
 export async function sendDiplomaEmail({ accessToken, studentId, to, studentName, level, recommended, season, trimestre, pdfBase64, permetreResposta = true, lot = null, lotNom = null }) {

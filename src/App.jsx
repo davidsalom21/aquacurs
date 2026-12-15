@@ -3430,7 +3430,7 @@ function TandesDiplomes({ students, evals, setEvals }) {
     for (let i = 0; i < ok.length; i += MIDA_TANDA) out.push(ok.slice(i, i + MIDA_TANDA));
     return out;
   }, [students]);
-  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const EMAIL = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+'-]+(?<!\.)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
   return (
     <div>
       <h2 className="sn-display" style={{ fontSize: "1.4rem", fontWeight: 800, marginBottom: 4 }}>Enviar per tandes</h2>

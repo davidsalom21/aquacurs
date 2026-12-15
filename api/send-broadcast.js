@@ -92,6 +92,8 @@ export default async function handler(req, res) {
       const fams = (Array.isArray(body.families) ? body.families : [])
         .map((f) => ({ email: clip(f.email, 254).toLowerCase(), nom: clip(f.nom, 120) }))
         .filter((f) => EMAIL_RE.test(f.email));
+      const bota = new Set((Array.isArray(body.skip) ? body.skip : []).map((e) => String(e).toLowerCase()));
+      for (let i = fams.length - 1; i >= 0; i--) if (bota.has(fams[i].email)) fams.splice(i, 1);
       if (fams.length > 1000) return res.status(400).json({ error: "El pla gratuït de Resend admet com a molt 1.000 contactes." });
       const want = new Map(fams.map((f) => [f.email, f]));
       const ara = await membres(KEY, seg);
@@ -99,7 +101,7 @@ export default async function handler(req, res) {
       const afegir = fams.filter((f) => !tenim.has(f.email));
       const traure = ara.filter((c) => !want.has((c.email || "").toLowerCase()));
       const baixes = ara.filter((c) => c.unsubscribed && want.has((c.email || "").toLowerCase())).length;
-      let fetes = 0;
+      let fetes = 0; const saltades = [];
       for (const c of traure) {
         if (fetes >= OPS) break;
         const r = await rs(KEY, "DELETE", `/contacts/${encodeURIComponent(c.id)}/segments/${seg}`);
@@ -109,6 +111,8 @@ export default async function handler(req, res) {
       for (const f of afegir) {
         if (fetes >= OPS) break;
         const c = await rs(KEY, "POST", "/contacts", { email: f.email, first_name: f.nom, unsubscribed: false, segments: [{ id: seg }] });
+        // Adreça que Resend no accepta: es bota (no para tot l'enviament)
+        if (!c.ok && c.status === 422 && /email/i.test(c.data?.message || "")) { saltades.push(f.email); fetes++; await sleep(PAUSA); continue; }
         if (!c.ok) {
           // Ja existia: actualitza el nom i afig-la a la llista
           await sleep(PAUSA);
@@ -120,7 +124,7 @@ export default async function handler(req, res) {
         fetes++; await sleep(PAUSA);
       }
       const queden = afegir.length + traure.length - fetes;
-      return res.status(200).json({ ok: true, queden: Math.max(0, queden), total: fams.length, baixes });
+      return res.status(200).json({ ok: true, queden: Math.max(0, queden), total: fams.length, baixes, saltades });
     }
 
     if (body.action === "send") {
