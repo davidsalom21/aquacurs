@@ -104,10 +104,10 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
       const r = await enviarAvisGeneral({
         families, subject: assumpte, message: text, permetreResposta: resposta,
         alumnes: triats.map((s) => ({ studentId: s.id, to: s.email.trim() })),
-        onProgress: (fets, total) => setProg({ fets, total }),
+        onProgress: (fets, total, enviant) => setProg({ fets, total, enviant }),
       });
       setMsg({ ok: true, t: `Avís general enviat a ${families.length} famíli${families.length === 1 ? "a" : "es"}.${r.baixes ? ` ${r.baixes} s'havien donat de baixa dels avisos generals i no el rebran.` : ""}` });
-      setSel(new Set()); setConfirm(false);
+      setSel(new Set()); setConfirm(false); window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) { setMsg({ ok: false, t: e.message }); }
     setProg(null); setBusy(false);
     carregar();
@@ -240,7 +240,8 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
               <b>Avís general a {families.length} famíli{families.length === 1 ? "a" : "es"}.</b> S'envia tot de colp com a enviament massiu i no gasta el límit de {quota.limit} correus diaris. Els germans reben un sol correu ({"{alumne}"} posarà els noms de tots dos). Porta al final un enllaç per a donar-se de baixa dels avisos generals (els diplomes els continuaran rebent).
             </div>
           )}
-          {prog && <div style={{ fontSize: ".8rem", color: "var(--muted)", marginBottom: 8 }}>Preparant la llista de famílies{prog.total ? `: ${prog.fets} de ${prog.total}` : "…"} (pot tardar un minut)</div>}
+          {prog && <div style={{ fontSize: ".8rem", color: "var(--muted)", marginBottom: 8 }}>{prog.enviant ? "Enviant…" : <>Preparant la llista de famílies{prog.total ? `: ${prog.fets} de ${prog.total}` : "…"} (pot tardar uns minuts; no tanques l'app)</>}</div>}
+          {msg && !busy && <div style={{ background: msg.ok ? "#2a9d8f1a" : "#f08a5d1a", color: msg.ok ? "#1f7a6f" : "var(--coral)", borderRadius: 10, padding: "9px 12px", fontSize: ".84rem", marginBottom: 10 }}>{msg.ok ? "" : "No s'ha enviat: "}{msg.t}</div>}
           {!confirm ? (
             <button className="sn-btn sn-btn-primary w-full justify-center" disabled={!assumpte.trim() || !text.trim() || !triats.length} style={{ opacity: assumpte.trim() && text.trim() && triats.length ? 1 : .5 }} onClick={() => setConfirm(true)}>
               <Send size={16} /> {general ? `Enviar avís general a ${families.length} famíli${families.length === 1 ? "a" : "es"}` : `Enviar a ${triats.length} famíli${triats.length === 1 ? "a" : "es"}`}

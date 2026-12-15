@@ -463,13 +463,20 @@ async function postApi(path, body) {
  *  families: [{ email, nom }] · alumnes: [{ studentId, to }] · onProgress(fets, total) */
 export async function enviarAvisGeneral({ families, alumnes, subject, message, onProgress, permetreResposta = true }) {
   let total = null, baixes = 0;
-  for (let i = 0; i < 60; i++) {
-    const r = await postApi("/api/send-broadcast", { action: "sync", families });
+  for (let i = 0; i < 80; i++) {
+    let r, err;
+    // Cada pas es reintenta fins a 3 vegades (la connexió o Resend poden fallar puntualment)
+    for (let k = 0; k < 3; k++) {
+      try { r = await postApi("/api/send-broadcast", { action: "sync", families }); err = null; break; }
+      catch (e) { err = e; if (/sessió|Només coordinació|1\.000/.test(e.message)) break; await new Promise((ok) => setTimeout(ok, 2000 * (k + 1))); }
+    }
+    if (err) throw err;
     if (total == null) total = r.queden;
     baixes = r.baixes || 0;
     if (onProgress) onProgress(total - r.queden, total);
     if (!r.queden) break;
   }
+  if (onProgress) onProgress(total || 0, total || 0, true);
   await postApi("/api/send-broadcast", { action: "send", subject, message, alumnes, permetreResposta, nFamilies: families.length });
   return { baixes };
 }

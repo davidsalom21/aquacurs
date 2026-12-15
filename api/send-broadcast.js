@@ -14,20 +14,28 @@ import { adminClient, getCaller, isCoordRole } from "../lib/supa.js";
 import { EMAIL_RE, mailConfig, logSent, registraEnviament } from "../lib/correus.js";
 
 const API = "https://api.resend.com";
-const OPS = 35;            // operacions per petició (≈ 4 s amb la pausa)
-const PAUSA = 115;         // ms entre crides: Resend permet 10 peticions per segon
+const OPS = 25;            // operacions per petició (≈ 7 s amb la pausa)
+const PAUSA = 260;         // ms entre crides: anem a menys de 4 peticions per segon per no topar amb el límit de Resend
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clip = (s, n) => String(s ?? "").trim().slice(0, n);
 
 async function rs(key, method, path, body) {
-  const r = await fetch(API + path, {
-    method,
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  let data = {}; try { data = await r.json(); } catch {}
-  return { ok: r.ok, status: r.status, data };
+  for (let intent = 0; ; intent++) {
+    const r = await fetch(API + path, {
+      method,
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    let data = {}; try { data = await r.json(); } catch {}
+    // Massa peticions seguides: espera i torna-ho a provar
+    if ((r.status === 429 || r.status >= 500) && intent < 4) {
+      const ra = Number(r.headers.get("retry-after"));
+      await sleep(ra > 0 ? Math.min(ra, 5) * 1000 : 1000 * (intent + 1));
+      continue;
+    }
+    return { ok: r.ok, status: r.status, data };
+  }
 }
 const errMsg = (x) => {
   const m = x.data?.message || x.data?.error || `Error ${x.status}`;
@@ -144,6 +152,8 @@ export default async function handler(req, res) {
 
     return res.status(400).json({ error: "Acció desconeguda." });
   } catch (e) {
+    // Guarda l'últim error per a poder-lo revisar després
+    try { await admin.from("configuracio").upsert({ clau: "error_avis_general", valor: { at: new Date().toISOString(), accio: body.action || null, error: String(e.message || e).slice(0, 500) }, updated_at: new Date().toISOString() }); } catch {}
     return res.status(502).json({ error: e.message || "Error amb Resend." });
   }
 }
