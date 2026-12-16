@@ -15,15 +15,12 @@
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.3",
     "@supabase/supabase-js": "^2.119.2",
-    "@tesseract.js-data/eng": "^1.0.0",
     "html2canvas": "^1.4.1",
-    "jpeg-js": "^0.4.4",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.383.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "recharts": "^2.12.7",
-    "tesseract.js": "^7.0.0",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
