@@ -78,6 +78,7 @@ const rowToEval = (r) => {
   if (r.comment !== null && r.comment !== undefined) e.comment = r.comment;
   if (r.ready) { e.ready = true; e.readyAt = r.ready_at; }
   if (r.sent_at) { e.sentAt = r.sent_at; e.sentTo = r.sent_to || ""; }
+  if (r.sense_notes) e.senseNotes = true;   // este trimestre no se li posen notes ni se li envia diploma
   return e;
 };
 const evalToRow = (sid, e) => ({
@@ -109,7 +110,7 @@ export async function fetchAll(rol) {
   const [groups, students, evals, profiles, extras] = await Promise.all([
     selectAll("groups", "id, nivell, dia, hora, monitor, codi, monitors, capacitat, dies_setmana, hora_inici, hora_fi, numeros_dia", (q) => q.order("id")),
     selectAll("students", "id, nom, email, naixement, grup_id, baixa, dies, monitor_notes, observacions", (q) => q.order("id")),
-    isRecepcio ? Promise.resolve([]) : selectAll("evaluations", "student_id, trimestre, scores, override, comment, ready, ready_at, sent_at, sent_to, monitor", (q) => q.eq("season", SEASON)),
+    isRecepcio ? Promise.resolve([]) : selectAll("evaluations", "student_id, trimestre, scores, override, comment, ready, ready_at, sent_at, sent_to, monitor, sense_notes", (q) => q.eq("season", SEASON)),
     isCoord ? selectAll("profiles", "id, nom, rol, login, actiu", (q) => q.order("nom")) : Promise.resolve([]),
     selectAll("inscripcions_extra", "student_id, grup_id, dies"),
   ]);

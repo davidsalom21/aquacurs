@@ -348,6 +348,8 @@ function evaluationComplete(level, scores) {
   const r = computeResult(level, scores || {});
   return r.total > 0 && r.evaluated === r.total;
 }
+// Alumnes marcats «Sense notes este trimestre»: no compten ni se'ls envia diploma
+const senseNotes = (s, evals) => !!(evals[evKey(s.id)] || {}).senseNotes;
 function studentStatus(student, evals) {
   const g = groupById(student.grupId); const e = evals[evKey(student.id)];
   if (!g || !e || e.copiat) return "pendent";
@@ -1022,7 +1024,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
   const group = groupById(groupId);
   const groupStudents = useMemo(() => studentsOfGroup(students, groupId), [students, groupId]);
   // Alumnes als quals este usuari posa les notes en este grup (per als diplomes)
-  const gradableStudents = useMemo(() => groupStudents.filter((s) => !s.extra && canGradeStudent(s, monitor, isCoord)), [groupStudents, monitor, isCoord]);
+  const gradableStudents = useMemo(() => groupStudents.filter((s) => !s.extra && !senseNotes(s, evals) && canGradeStudent(s, monitor, isCoord)), [groupStudents, monitor, isCoord, evals]);
   const student = students.find((s) => s.id === studentId);
   const canGrade = !!student && canGradeStudent(student, monitor, isCoord);
   const setNotesMonitor = (sid, nom) => setStudents((prev) => prev.map((s) => (s.id === sid ? { ...s, monitorNotes: nom } : s)));
@@ -1115,7 +1117,7 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
       <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))" }}>
         {myGroups.map((g) => {
           const all = studentsOfGroup(students, g.id);
-          const mine = all.filter((s) => !s.extra && canGradeStudent(s, isCoord ? null : monitor, isCoord));
+          const mine = all.filter((s) => !s.extra && !senseNotes(s, evals) && canGradeStudent(s, isCoord ? null : monitor, isCoord));
           const sc = mine.length;
           const done = mine.filter((s) => isAtLeast(studentStatus(s, evals), "avaluat")).length;
           return (
@@ -1169,6 +1171,12 @@ function Avaluacio({ students, setStudents, evals, setEvals, role, me }) {
               {shared && s.monitorNotes && <span className="sn-pill" style={{ background: "var(--surface)", color: s.monitorNotes === monitor ? "var(--deep)" : "var(--muted)", fontSize: ".66rem" }}>Notes: {s.monitorNotes === monitor ? "tu" : s.monitorNotes}</span>}
               {!shared && !s.extra && !isCoord && !notesHere && <span className="sn-pill" style={{ background: "var(--surface)", color: "var(--muted)", fontSize: ".66rem" }}>Notes: {nm}</span>}
             </>
+          );
+          if (!s.extra && senseNotes(s, evals)) return (
+            <div key={"sn" + s.id} className="flex items-center justify-between flex-wrap gap-2" style={{ padding: "13px 16px", borderTop: i ? "1px solid var(--line)" : "none", opacity: .7 }}>
+              <div style={{ fontWeight: 600 }}>{s.nom}</div>
+              <span className="sn-pill" style={{ background: "var(--surface)", color: "var(--muted)", fontSize: ".66rem" }}>Sense notes este trimestre</span>
+            </div>
           );
           if (s.extra) return (
             <div key={"x" + s.id} className="flex items-center justify-between flex-wrap gap-2" style={{ padding: "13px 16px", borderTop: i ? "1px solid var(--line)" : "none", opacity: .8 }}>
@@ -3474,15 +3482,16 @@ function TandesDiplomes({ students, evals, setEvals }) {
 }
 function NotesDiplomes({ role, me, students, setStudents, evals, setEvals }) {
   const [v, setV] = useState("monitor");
+  const ambNotes = useMemo(() => students.filter((s) => !senseNotes(s, evals)), [students, evals]);
   return (
     <div>
-      <TrimestreBar students={students} evals={evals} />
+      <TrimestreBar students={ambNotes} evals={evals} />
       {/* «Resum» (qui puja, manté o reforça nivell) només té sentit al 3r trimestre */}
       <SubTabs value={v} onChange={setV} items={[["monitor", "Per monitor"], ["grup", "Per grup"], ["tandes", "Enviar per tandes"], ...(TRIMESTRE === 3 ? [["resum", "Resum"]] : [])]} />
-      {v === "tandes" && <TandesDiplomes students={students} evals={evals} setEvals={setEvals} />}
-      {v === "monitor" && <Seguiment students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
+      {v === "tandes" && <TandesDiplomes students={ambNotes} evals={evals} setEvals={setEvals} />}
+      {v === "monitor" && <Seguiment students={ambNotes} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
       {v === "grup" && <Avaluacio role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
-      {v === "resum" && TRIMESTRE === 3 && <Tauler students={students} evals={evals} />}
+      {v === "resum" && TRIMESTRE === 3 && <Tauler students={ambNotes} evals={evals} />}
     </div>
   );
 }
