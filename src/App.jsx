@@ -1939,10 +1939,18 @@ function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
       const sid = r.student.id;
       setStatus((p) => ({ ...p, [sid]: { s: "sending" } }));
       try {
-        setCurrent(r);
-        await waitForPaint();
-        if (!offRef.current) throw new Error("No s'ha pogut preparar el diploma.");
-        const pdfBase64 = await diplomaElementToPdfBase64(offRef.current, r.student.nom.trim().split(/\s+/).join(" "));
+        // Es prepara el diploma; si no queda bé, es torna a dibuixar de zero (fins a 3 intents) abans de donar error
+        let pdfBase64 = null, darrer = null;
+        for (let intent = 0; intent < 3 && !pdfBase64; intent++) {
+          try {
+            if (intent) { setCurrent(null); await sleep(600); }
+            setCurrent(r);
+            await waitForPaint();
+            if (!offRef.current) throw new Error("No s'ha pogut preparar el diploma.");
+            pdfBase64 = await diplomaElementToPdfBase64(offRef.current, r.student.nom.trim().split(/\s+/).join(" "));
+          } catch (e) { darrer = e; }
+        }
+        if (!pdfBase64) throw darrer || new Error("No s'ha pogut preparar el diploma.");
         const lv = r.level || level;
         const rec = finalRecommendation(lv, r.scores, studentAge(r.student), r.recOverride).rec;
         const accessToken = await getAccessToken();
