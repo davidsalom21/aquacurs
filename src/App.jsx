@@ -1543,9 +1543,11 @@ function drawSignature(ctx, name, cx, baseY, color) {
   ctx.restore();
 }
 
-async function drawAigua(canvas, { nom, cognoms, level, txt, monitor }) {
+async function drawAigua(canvas, { nom, cognoms, level, txt, monitor }, vigent = () => true) {
   try { await Promise.all(["600 84px Fraunces", "700 84px Fraunces", "500 38px Outfit", "400 26px Inter", "600 64px Caveat"].map((f) => document.fonts.load(f))); } catch {}
   const [bg, lp, la] = await Promise.all([loadImg("/diploma-anvers.jpg"), loadImg(LOGO_PISCINA), loadImg(LOGO_AJUNTAMENT)]);
+  // Si mentrestant s'ha canviat d'alumne, este dibuix ja no val: no es pinta ni es marca com a acabat
+  if (!vigent()) return;
   const ctx = canvas.getContext("2d");
   ctx.setTransform(AIGUA_SCALE, 0, 0, AIGUA_SCALE, 0, 0);
   ctx.clearRect(0, 0, AIGUA_W, AIGUA_H);
@@ -1577,7 +1579,8 @@ async function drawAigua(canvas, { nom, cognoms, level, txt, monitor }) {
   // Signatura del monitor
   if (monitor) drawSignature(ctx, monitor, cx, 1170, navy);
   ctx.fillStyle = "#173a5e"; ctx.font = "400 32px Inter, sans-serif"; ctx.fillText("Monitor/a", cx, 1256);
-  canvas.dataset.ready = "1";
+  // Marca de quin alumne té dibuixat: el PDF només es fa quan coincideix amb l'alumne que s'envia
+  canvas.dataset.ready = "1"; canvas.dataset.alumne = [nom, cognoms].filter(Boolean).join(" ");
 }
 function DiplomaFrontAigua({ student, group, level, comment }) {
   const ref = useRef(null);
@@ -1585,10 +1588,12 @@ function DiplomaFrontAigua({ student, group, level, comment }) {
   const nom = parts[0], cognoms = parts.slice(1).join(" ");
   const txt = comment || "per la seua participació i progressió durant la temporada 2026-2027.";
   const monitor = group.monitor || "";
+  const torn = useRef(0);
   useEffect(() => {
     const c = ref.current; if (!c) return;
-    c.dataset.ready = "";
-    drawAigua(c, { nom, cognoms, level, txt, monitor }).catch(() => { c.dataset.ready = "1"; });
+    const meu = ++torn.current;
+    c.dataset.ready = ""; c.dataset.alumne = "";
+    drawAigua(c, { nom, cognoms, level, txt, monitor }, () => torn.current === meu).catch(() => { if (torn.current === meu) c.dataset.ready = "error"; });
   }, [nom, cognoms, level, txt, monitor]);
   return (
     <div className="dip dip-aigua">
@@ -1900,6 +1905,7 @@ function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
   const lotNom = `Diplomes ${TRIM_NOM[TRIMESTRE]} · ${titol || (group && group.nivell ? `${group.nivell} · ${group.dia} ${group.hora}` : "")}`.slice(0, 150);
   useEffect(() => { fetchCorreusAvui().then(setQuota); }, []);
   const [resend, setResend] = useState(false);
+  const [correccio, setCorreccio] = useState(false);   // en reenviar, afegeix una nota de disculpa
   const [includeNotReady, setIncludeNotReady] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [running, setRunning] = useState(false);
@@ -1936,11 +1942,11 @@ function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
         setCurrent(r);
         await waitForPaint();
         if (!offRef.current) throw new Error("No s'ha pogut preparar el diploma.");
-        const pdfBase64 = await diplomaElementToPdfBase64(offRef.current);
+        const pdfBase64 = await diplomaElementToPdfBase64(offRef.current, r.student.nom.trim().split(/\s+/).join(" "));
         const lv = r.level || level;
         const rec = finalRecommendation(lv, r.scores, studentAge(r.student), r.recOverride).rec;
         const accessToken = await getAccessToken();
-        await sendDiplomaEmail({ accessToken, studentId: sid > 0 ? sid : null, to: r.email, studentName: r.student.nom, level: lv, recommended: showRec() ? rec : "", season: SEASON_LABEL, trimestre: TRIMESTRE, pdfBase64, permetreResposta: resposta, lot, lotNom });
+        await sendDiplomaEmail({ accessToken, studentId: sid > 0 ? sid : null, to: r.email, studentName: r.student.nom, level: lv, recommended: showRec() ? rec : "", season: SEASON_LABEL, trimestre: TRIMESTRE, pdfBase64, permetreResposta: resposta, lot, lotNom, correccio: resend && correccio && !!r.sentAt });
         onSent(sid, r.email);
         setStatus((p) => ({ ...p, [sid]: { s: "ok" } }));
       } catch (err) {
@@ -2013,6 +2019,12 @@ function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
               Tornar a enviar als {already} que ja l'han rebut
             </label>
           )}
+          {already > 0 && resend && (
+            <label className="flex items-center gap-2" style={{ cursor: "pointer", paddingLeft: 22 }}>
+              <input type="checkbox" checked={correccio} disabled={running} onChange={(e) => setCorreccio(e.target.checked)} />
+              Afegir una nota de disculpa: «el diploma anterior era equivocat, este és el correcte»
+            </label>
+          )}
         </div>
 
         {running ? (
@@ -2034,7 +2046,7 @@ function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
 
       {/* Diploma renderitzat fora de pantalla, amb amplada fixa, per a fer el PDF */}
       {current && (
-        <div ref={offRef} data-pdf-root style={{ position: "fixed", left: -10000, top: 0, width: 1000, background: "#fff", display: "grid", gap: 16 }}>
+        <div key={current.student.id} ref={offRef} data-pdf-root style={{ position: "fixed", left: -10000, top: 0, width: 1000, background: "#fff", display: "grid", gap: 16 }}>
           <Diploma student={current.student} level={current.level || level} group={current.group || group} scores={current.scores} recOverride={current.recOverride} comment={current.comment} />
         </div>
       )}

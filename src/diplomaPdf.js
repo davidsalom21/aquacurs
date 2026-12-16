@@ -19,15 +19,22 @@ export async function waitForPaint() {
  * Converteix les cares del diploma (.dip) que hi ha dins de `root` en un PDF A4.
  * Torna el PDF en base64 (sense el prefix "data:").
  */
-export async function diplomaElementToPdfBase64(root) {
+export async function diplomaElementToPdfBase64(root, alumne) {
   const faces = Array.from(root.querySelectorAll(".dip"));
   if (faces.length === 0) throw new Error("No s'ha trobat el diploma per a generar el PDF.");
-  // L'anvers il·lustrat es dibuixa en un canvas: s'espera que estiga acabat (màx. 8 s)
-  for (let t = 0; t < 80; t++) {
-    const pending = Array.from(root.querySelectorAll(".dip-aigua canvas")).some((c) => c.dataset.ready !== "1");
-    if (!pending) break;
+  // L'anvers il·lustrat es dibuixa en un canvas: s'espera que estiga acabat i que siga
+  // el de l'alumne que toca (màx. 10 s). Si no, no es fa el PDF: millor un error que un diploma equivocat.
+  const llest = (c) => c.dataset.ready === "1" && (!alumne || c.dataset.alumne === alumne);
+  let ok = false;
+  for (let t = 0; t < 100; t++) {
+    const cv = Array.from(root.querySelectorAll(".dip-aigua canvas"));
+    if (cv.some((c) => c.dataset.ready === "error")) break;
+    if (cv.every(llest)) { ok = true; break; }
     await new Promise((r) => setTimeout(r, 100));
   }
+  if (!ok) throw new Error("El diploma no s'ha acabat de preparar. Torna-ho a provar.");
+  // Comprovació final: el revers també ha de ser del mateix alumne
+  if (alumne && !(root.textContent || "").includes(alumne.split(" ")[0])) throw new Error("El diploma preparat no correspon a l'alumne. No s'ha enviat.");
 
   const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape", compress: true });
   const usableW = PAGE_W - MARGIN * 2;
@@ -67,13 +74,13 @@ export function pdfFilename(studentName) {
 export const EMAIL_RE = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+'-]+(?<!\.)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
 /** Envia un diploma. Llança un Error amb `.status` si alguna cosa falla. */
-export async function sendDiplomaEmail({ accessToken, studentId, to, studentName, level, recommended, season, trimestre, pdfBase64, permetreResposta = true, lot = null, lotNom = null }) {
+export async function sendDiplomaEmail({ accessToken, studentId, to, studentName, level, recommended, season, trimestre, pdfBase64, permetreResposta = true, lot = null, lotNom = null, correccio = false }) {
   let res;
   try {
     res = await fetch("/api/send-diploma", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ to, studentId, studentName, level, recommended, season, trimestre, pdfBase64, permetreResposta, lot, lotNom, filename: pdfFilename(studentName) }),
+      body: JSON.stringify({ to, studentId, studentName, level, recommended, season, trimestre, pdfBase64, permetreResposta, lot, lotNom, correccio, filename: pdfFilename(studentName) }),
     });
   } catch {
     const e = new Error("Sense connexió amb el servidor."); e.status = 0; throw e;

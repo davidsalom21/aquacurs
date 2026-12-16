@@ -59,10 +59,13 @@ export default async function handler(req, res) {
 
   const resposta = body.permetreResposta !== false;
   const avisNoResposta = resposta ? "" : "\n\nEste correu no admet respostes. Per a qualsevol dubte, adreceu-vos a la recepció de la piscina.";
-  const subject = `Diploma de natació de ${studentName} · ${trimNom} · Temporada ${season}`;
+  // Reenviament per a corregir un diploma equivocat
+  const correccio = body.correccio === true;
+  const notaCorr = "Us tornem a enviar el diploma perquè en el correu anterior s'hi va adjuntar, per error, un document que no corresponia. Aquest és el correcte. Disculpeu les molèsties.";
+  const subject = `${correccio ? "Correcció: " : ""}Diploma de natació de ${studentName} · ${trimNom} · Temporada ${season}`;
   const text =
 `Benvolguda família,
-
+${correccio ? `\n${notaCorr}\n` : ""}
 Us adjuntem el diploma de ${studentName} del curs de natació (${level}), ${trimNom} de la temporada ${season}.
 ${recommended ? `\nNivell recomanat per a la pròxima temporada: ${recommended}.\n` : ""}
 Gràcies per confiar en nosaltres.
@@ -72,6 +75,7 @@ Piscina Municipal de Carcaixent${avisNoResposta}`;
   const html = `
 <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#23303a;max-width:560px">
   <p>Benvolguda família,</p>
+  ${correccio ? `<p style="background:#FFF4E5;border-radius:10px;padding:12px 14px;color:#7a4b00">${notaCorr}</p>` : ""}
   <p>Us adjuntem el diploma de <b>${esc(studentName)}</b> del curs de natació (${esc(level)}), ${trimNom} de la temporada ${esc(season)}.</p>
   ${recommended ? `<p style="background:#EAF3F1;border-radius:10px;padding:12px 14px">Nivell recomanat per a la pròxima temporada:<br><b style="font-size:17px;color:#07313A">${esc(recommended)}</b></p>` : ""}
   <p>Gràcies per confiar en nosaltres.</p>
