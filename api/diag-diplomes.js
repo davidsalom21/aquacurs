@@ -1,7 +1,7 @@
 /* Eina temporal: comprova amb OCR que el nom de l'anvers de cada diploma enviat coincideix amb l'alumne.
    Protegida amb una clau d'un sol ús (configuracio 'diag_token'). Guarda només text a diag_diplomes. S'esborrarà després. */
 import { adminClient } from "../lib/supa.js";
-import { primerJpeg, retallNom, ocr, distancia } from "../lib/ocrnom.js";
+import { primerJpeg, retallNom, ocr, distancia, nJpeg, grisos, conteNom } from "../lib/ocrnom.js";
 
 const API = "https://api.resend.com";
 export default async function handler(req, res) {
@@ -23,6 +23,17 @@ export default async function handler(req, res) {
       const lj = await l.json().catch(() => ({})); const att = (lj.data || [])[0];
       if (!l.ok || !att) throw new Error(`adjunts ${l.status}`);
       const pdf = Buffer.from(await (await fetch(att.download_url || att.url)).arrayBuffer());
+      if (req.query.cara === "2") {
+        // Revers: es llig la pàgina sencera i es mira quins noms hi apareixen
+        const j2 = nJpeg(pdf, 2); if (!j2) throw new Error("sense revers");
+        const t = await ocr(grisos(j2));
+        text = t.replace(/\s+/g, " ").trim().slice(0, 300);
+        const ok = conteNom(t, nom);
+        const altres = tots.filter((x) => noms[x.id] !== nom && conteNom(t, noms[x.id])).map((x) => noms[x.id]);
+        dOk = ok ? 0 : 1; millor = altres.join(", ") || null; dMillor = altres.length;
+        await admin.from("diag_diplomes").upsert({ correu_id: r.id, ord: i + 1, nom, ocr: text, d_ok: dOk, millor, d_millor: dMillor, estat });
+        fets.push(i + 1); continue;
+      }
       const jpg = primerJpeg(pdf); if (!jpg) throw new Error("sense imatge");
       text = (await ocr(retallNom(jpg))).replace(/\s+/g, " ").trim();
       dOk = distancia(text, nom);
