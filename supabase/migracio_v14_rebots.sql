@@ -6,6 +6,7 @@ create table if not exists public.correus_rebotats (
   detectat timestamptz not null default now()
 );
 alter table public.correus_rebotats enable row level security;
+grant select, delete on public.correus_rebotats to authenticated;
 drop policy if exists correus_rebotats_select on public.correus_rebotats;
 create policy correus_rebotats_select on public.correus_rebotats for select to authenticated
   using (public.is_coord() or public.is_recepcio());
