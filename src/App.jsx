@@ -1,6 +1,7 @@
 import { generarObservacions } from "./observacions.js";
 import Historic from "./historic.jsx";
 import Avisos from "./avisos.jsx";
+import ImportarDV from "./importarDV.jsx";
 import FaceIdOferta from "./faceidOferta.jsx";
 import { potFaceId, credDe, desactivar as desactivarFid, nomBio } from "./faceid.js";
 import { TAB_ICON, IconKey, IconSignOut, IconMes, IconNota, IconAjustos, IconCara, Avatar } from "./icones.jsx";
@@ -984,7 +985,7 @@ function AppConnected() {
 
       <main key={me.id} className="sn-main" style={{ maxWidth: 1180, margin: "0 auto", padding: "22px 20px 60px" }}>
         {activeTab === "notes" && <NotesDiplomes role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
-        {activeTab === "alum" && <AlumnesGrups students={students} setStudents={setStudents} me={me} bump={() => setGroupsVer((v) => v + 1)} onGroupSaved={onGroupSaved} />}
+        {activeTab === "alum" && <AlumnesGrups students={students} setStudents={setStudents} me={me} bump={() => setGroupsVer((v) => v + 1)} onGroupSaved={onGroupSaved} flush={() => syncRef.current && syncRef.current.flushNow()} />}
         {activeTab === "segu" && <Seguiment students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
         {activeTab === "aval" && <Avaluacio role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
         {activeTab === "taul" && <Tauler students={students} evals={evals} />}
@@ -3516,11 +3517,13 @@ function NotesDiplomes({ role, me, students, setStudents, evals, setEvals }) {
   );
 }
 // Alumnes i grups = Recepció (alumnes, canvis, baixes, llista d'espera) + monitors de cada grup
-function AlumnesGrups({ students, setStudents, me, bump, onGroupSaved }) {
+function AlumnesGrups({ students, setStudents, me, bump, onGroupSaved, flush }) {
   const [v, setV] = useState("alumnes");
+  const ocupacio = (gid) => { const g = groupById(gid); return g ? { max: Math.max(0, ...dayCounts(students, g).map((x) => x.n)), cap: groupCap(g) } : null; };
   return (
     <div>
-      <SubTabs value={v} onChange={setV} items={[["alumnes", "Alumnes"], ["hist", "Històric"], ["monitors", "Monitors dels grups"]]} />
+      <SubTabs value={v} onChange={setV} items={[["alumnes", "Alumnes"], ["hist", "Històric"], ["monitors", "Monitors dels grups"], ["dv", "Importar de DeporVision"]]} />
+      {v === "dv" && <ImportarDV students={students} setStudents={setStudents} me={me} h={{ groups: GROUPS, groupById, extras: EXTRAS, bump, ocupacio, flush }} />}
       {v === "hist" && <Historic students={students} groupById={groupById} groupMonitors={groupMonitors} extras={EXTRAS} DiplomaView={HistDiploma} />}
       {v === "alumnes" && <Recepcio students={students} setStudents={setStudents} me={me} isCoord bump={bump} />}
       {v === "monitors" && <GroupsPanel groups={GROUPS} monitorNames={MONITORS} onSaved={onGroupSaved} />}
