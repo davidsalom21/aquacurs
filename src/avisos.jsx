@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Search, Loader2, Send, Check, AlertTriangle, Mail, Pencil, X, CheckSquare, Square, Bell } from "lucide-react";
 import Registre from "./registre.jsx";
+import { Correu, PanelRebots } from "./rebots.jsx";
 import { fetchCorreusAvui, fetchFaltes, fetchUltimsAvisos, fetchConfig, saveConfig, enviarAvis, enviarAvisGeneral } from "./db.js";
 
 const EMAIL_RE = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+'-]+(?<!\.)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
@@ -167,6 +168,8 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
         )}
       </div>
 
+      <PanelRebots students={students} desc={grupText} plegat />
+
       {msg && <div style={{ background: msg.ok ? "#2a9d8f1a" : "#f08a5d1a", color: msg.ok ? "#1f7a6f" : "var(--coral)", borderRadius: 10, padding: "9px 12px", fontSize: ".84rem", marginBottom: 12 }}>{msg.t}</div>}
 
       <div className="flex gap-2 flex-wrap mb-2">
@@ -208,7 +211,7 @@ export default function Avisos({ students, groupById, grupText, extras = [] }) {
               <div style={{ flex: 1, minWidth: 0 }} onClick={() => ok && toggle(s.id)}>
                 <div style={{ fontWeight: 600, fontSize: ".88rem", color: f ? "#c4452a" : "var(--ink)" }}>{s.nom}</div>
                 <div style={{ fontSize: ".74rem", color: "var(--muted)" }}>{grupText(s)}</div>
-                <div style={{ fontSize: ".74rem", color: ok ? "var(--muted)" : "var(--coral)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ok ? s.email : "sense correu"}</div>
+                <div style={{ fontSize: ".74rem", color: ok ? "var(--muted)" : "var(--coral)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ok ? <Correu email={s.email} /> : "sense correu"}</div>
                 {f && <div style={{ fontSize: ".75rem", color: "#c4452a", fontWeight: 600, marginTop: 2 }}><AlertTriangle size={12} style={{ display: "inline", verticalAlign: "-2px" }} /> {f.faltes} classes seguides sense vindre (des del {fmt(f.des_de)}){f.ultima_vinguda ? ` · última vegada: ${fmt(f.ultima_vinguda)}` : " · no ha vingut cap dia"}</div>}
                 {av && <div style={{ fontSize: ".72rem", color: "#2f6f9f", marginTop: 2 }}>Avisat el {fmt(av.at)}: {av.assumpte}</div>}
               </div>

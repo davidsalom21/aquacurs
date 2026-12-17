@@ -102,18 +102,25 @@ async function selectAll(table, columns, build) {
   return out;
 }
 
+/* Correus de famílies que reboten (adreça que no existeix…). Es comparen per adreça. */
+export const REBOTATS = new Map();
+export const correuRebotat = (email) => REBOTATS.get((email || "").trim().toLowerCase()) || null;
+
 /** Carrega grups, alumnes, avaluacions i (per a coordinació) la llista de perfils. */
 export async function fetchAll(rol) {
   const isCoord = rol === "coord_nat" || rol === "coord_gen" || rol === "control";
   const isRecepcio = rol === "recepcio";
   TRIMESTRE = await fetchTrimestreActiu();
-  const [groups, students, evals, profiles, extras] = await Promise.all([
+  const [groups, students, evals, profiles, extras, rebots] = await Promise.all([
     selectAll("groups", "id, nivell, dia, hora, monitor, codi, monitors, capacitat, dies_setmana, hora_inici, hora_fi, numeros_dia", (q) => q.order("id")),
     selectAll("students", "id, nom, email, naixement, grup_id, baixa, dies, monitor_notes, observacions", (q) => q.order("id")),
     isRecepcio ? Promise.resolve([]) : selectAll("evaluations", "student_id, trimestre, scores, override, comment, ready, ready_at, sent_at, sent_to, monitor, sense_notes", (q) => q.eq("season", SEASON)),
     isCoord ? selectAll("profiles", "id, nom, rol, login, actiu", (q) => q.order("nom")) : Promise.resolve([]),
     selectAll("inscripcions_extra", "student_id, grup_id, dies"),
+    isCoord || isRecepcio ? selectAll("correus_rebotats", "email, motiu, detectat").catch(() => []) : Promise.resolve([]),
   ]);
+  REBOTATS.clear();
+  rebots.forEach((r) => REBOTATS.set(r.email.toLowerCase(), r));
   const ev = {};
   for (const k of Object.keys(PREV_EVALS)) delete PREV_EVALS[k];
   evals.forEach((r) => {

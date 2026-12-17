@@ -1,5 +1,6 @@
 import { generarObservacions } from "./observacions.js";
 import Historic from "./historic.jsx";
+import { Correu, PanelRebots } from "./rebots.jsx";
 import Avisos from "./avisos.jsx";
 import ImportarDV from "./importarDV.jsx";
 import FaceIdOferta from "./faceidOferta.jsx";
@@ -2001,7 +2002,7 @@ function SendDiplomasPanel({ entries, level, group, titol, onSent, onClose }) {
             <div key={r.student.id} className="flex items-center justify-between gap-2" style={{ padding: "8px 12px", borderBottom: "1px solid var(--line)" }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: ".88rem" }}>{r.student.nom}</div>
-                <div style={{ fontSize: ".72rem", color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.email || "—"}{status[r.student.id]?.s === "error" ? ` · ${status[r.student.id].m}` : ""}</div>
+                <div style={{ fontSize: ".72rem", color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.email ? <Correu email={r.email} /> : "—"}{status[r.student.id]?.s === "error" ? ` · ${status[r.student.id].m}` : ""}</div>
               </div>
               {badge(r)}
             </div>
@@ -2225,7 +2226,7 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
                       <div key={s.id} className="flex items-center justify-between gap-2" style={{ padding: "8px 16px", borderTop: "1px solid var(--surface)" }}>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontWeight: 600, fontSize: ".86rem" }}>{s.nom}</div>
-                          <div style={{ fontSize: ".72rem", color: s.email ? "var(--muted)" : "var(--coral)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.email || "sense email"}</div>
+                          <div style={{ fontSize: ".72rem", color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><Correu email={s.email} buit="sense email" /></div>
                         </div>
                         <div className="flex items-center gap-1.5">{s.baixa && <BaixaPill b={s.baixa} />}<StatusPill st={st} /></div>
                       </div>
@@ -2770,7 +2771,7 @@ function Dades({ students, setStudents, setEvals, onGroupSaved }) {
                   <span style={{ color: "var(--muted)", fontSize: ".78rem", width: 44 }}>#{s.id}</span>
                   <div>
                     <div style={{ fontWeight: 600 }}>{s.nom}</div>
-                    <div style={{ fontSize: ".72rem", color: s.email ? "var(--muted)" : "var(--coral)" }}>{s.email || "sense email"}</div>
+                    <div style={{ fontSize: ".72rem", color: "var(--muted)" }}><Correu email={s.email} buit="sense email" /></div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2965,6 +2966,8 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
       </div>
       {msg && <div className="sn-card mb-3" style={{ padding: "10px 14px", fontSize: ".86rem", background: msg.t === "ok" ? "#2a9d8f14" : "#f08a5d14", color: msg.t === "ok" ? "#0a6e5c" : "var(--coral)" }}>{msg.m}</div>}
       {form && <StudentForm key={form.mode + (form.initial?.id || "") + (form.fromEspera || "") + ":" + (form.initial?.grupId || "")} initial={form.initial} students={students} title={form.mode === "edit" ? `Editar ${form.initial.nom}` : "Nou alumne"} saveLabel={form.mode === "edit" ? "Guardar canvis" : "Inscriure"} onSave={saveStudent} onCancel={() => setForm(null)} />}
+      <PanelRebots students={students} desc={(s) => { const sg = groupById(s.grupId); return sg ? `${numAlumne(s, sg)} · ${sg.dia} ${sg.hora} · ${groupMonitors(sg).join(" i ") || "sense monitor"}` : "sense grup"; }}
+        onEditar={(s) => { setForm({ mode: "edit", initial: { id: s.id, nom: s.nom, email: s.email, naixement: s.naixement, grupId: s.grupId, dies: s.dies, observacions: s.observacions || "" } }); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
       <div className="flex items-center gap-2 mb-3" style={{ position: "relative" }}>
         <Search size={16} style={{ position: "absolute", left: 12, color: "var(--muted)" }} />
@@ -3027,7 +3030,7 @@ function Recepcio({ students, setStudents, me, isCoord, bump }) {
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div>
                       <div style={{ fontWeight: 600, fontSize: ".9rem" }}>{s.nom} <span style={{ color: "var(--muted)", fontWeight: 400, fontSize: ".76rem" }}>#{s.id > 0 ? s.id : "nou"}</span></div>
-                      <div style={{ fontSize: ".74rem", color: s.email ? "var(--muted)" : "var(--coral)" }}>{s.email || "Sense correu"}{s.naixement ? ` · ${studentAgeLabel(s)} a l'1/10` : " · sense data de naixement"}</div>
+                      <div style={{ fontSize: ".74rem", color: "var(--muted)" }}><Correu email={s.email} buit="Sense correu" />{s.naixement ? ` · ${studentAgeLabel(s)} a l'1/10` : " · sense data de naixement"}</div>
                     </div>
                     <div className="flex items-center gap-1 flex-wrap">
                       {diesLabel(s.extra ? s.extra.dies : s.dies) && <span className="sn-pill" style={{ background: "#2f6f9f14", color: "#2f6f9f", fontSize: ".66rem" }}>{diesLabel(s.extra ? s.extra.dies : s.dies)}{numAlumne(s.extra ? s.extra : s, g) !== numGrup(g) ? ` · ${numAlumne(s.extra ? s.extra : s, g)}` : ""}</span>}
