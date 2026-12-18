@@ -1,6 +1,7 @@
 import { generarObservacions } from "./observacions.js";
 import Historic from "./historic.jsx";
 import { Correu, PanelRebots } from "./rebots.jsx";
+import { correuRebotat } from "./db.js";
 import Avisos from "./avisos.jsx";
 import ImportarDV from "./importarDV.jsx";
 import FaceIdOferta from "./faceidOferta.jsx";
@@ -3456,13 +3457,31 @@ const MIDA_TANDA = 100;
 function TandesDiplomes({ students, evals, setEvals }) {
   const [obert, setObert] = useState(null);
   const actions = makeDiplomaActions(evals, setEvals);
-  const tandes = useMemo(() => {
+  const EMAIL = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+'-]+(?<!\.)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+  // Correu que no es pot usar ara: no n'hi ha, està mal escrit o rebota
+  const correuDolent = (s) => !EMAIL.test((s.email || "").trim()) || !!correuRebotat(s.email);
+  const { tandes, passats } = useMemo(() => {
     const ok = students.filter((s) => groupById(s.grupId)).sort((a, b) => ordreTanda(a.id) - ordreTanda(b.id));
     const out = [];
     for (let i = 0; i < ok.length; i += MIDA_TANDA) out.push(ok.slice(i, i + MIDA_TANDA));
-    return out;
-  }, [students]);
-  const EMAIL = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+'-]+(?<!\.)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+    // A l'última tanda hi passen: els alumnes amb el correu dolent, i els que s'han quedat sense
+    // enviar d'una tanda ja enviada (p. ex. perquè el correu va rebotar i ara està corregit).
+    const passats = [];
+    if (out.length > 1) {
+      for (let i = 0; i < out.length - 1; i++) {
+        const t = out[i];
+        const enviats = t.filter((s) => evals[evKey(s.id)]?.sentAt).length;
+        const enviada = enviats >= 0.9 * t.filter((s) => !correuDolent(s)).length && enviats > 0;
+        out[i] = t.filter((s) => {
+          const passa = correuDolent(s) || (enviada && !evals[evKey(s.id)]?.sentAt);
+          if (passa) passats.push(s);
+          return !passa;
+        });
+      }
+      out[out.length - 1] = [...out[out.length - 1], ...passats];
+    }
+    return { tandes: out, passats: passats.length };
+  }, [students, evals]);
   return (
     <div>
       <h2 className="sn-display" style={{ fontSize: "1.4rem", fontWeight: 800, marginBottom: 4 }}>Enviar per tandes</h2>
@@ -3472,7 +3491,7 @@ function TandesDiplomes({ students, evals, setEvals }) {
           const c = { revisats: 0, enviats: 0, pendents: 0, senseCorreu: 0 };
           t.forEach((s) => {
             const e = evals[evKey(s.id)] || {};
-            if (!EMAIL.test((s.email || "").trim())) c.senseCorreu++;
+            if (correuDolent(s)) { c.senseCorreu++; return; }
             if (e.sentAt) c.enviats++; else if (e.ready && !e.copiat) c.revisats++; else c.pendents++;
           });
           const fet = c.enviats === t.length - c.senseCorreu && c.enviats > 0;
@@ -3485,8 +3504,9 @@ function TandesDiplomes({ students, evals, setEvals }) {
                     <span><b style={{ color: "var(--deep)" }}>{c.enviats}</b> enviats</span>
                     <span><b style={{ color: "#b7791f" }}>{c.revisats}</b> revisats per enviar</span>
                     {c.pendents > 0 && <span style={{ color: "var(--coral)" }}>{c.pendents} sense revisar</span>}
-                    {c.senseCorreu > 0 && <span>{c.senseCorreu} sense correu</span>}
+                    {c.senseCorreu > 0 && <span style={{ color: "#c4452a" }}>{c.senseCorreu} sense correu o amb el correu que rebota</span>}
                   </div>
+                  {i === tandes.length - 1 && passats > 0 && <div style={{ fontSize: ".74rem", color: "var(--muted)", marginTop: 3 }}>Inclou {passats} alumnes passats d'altres tandes: correu corregit, sense correu o que rebota. Els que tinguen el correu en roig no s'envien fins que es corregisca.</div>}
                 </div>
                 {fet ? <span className="sn-pill" style={{ background: "#2a9d8f1a", color: "#1f7a6f" }}><Check size={13} /> Enviada</span>
                   : <button className="sn-btn sn-btn-primary" style={{ padding: ".45rem .85rem", fontSize: ".82rem", opacity: c.revisats ? 1 : .5 }} disabled={!c.revisats} onClick={() => setObert(i)}><Send size={14} /> Enviar tanda {i + 1}</button>}
@@ -3497,7 +3517,7 @@ function TandesDiplomes({ students, evals, setEvals }) {
       </div>
       {obert != null && tandes[obert] && (
         <SendDiplomasPanel
-          entries={tandes[obert].filter((s) => Object.keys(evals[evKey(s.id)]?.scores || {}).length && !evals[evKey(s.id)]?.copiat).map((s) => diplomaEntry(s, evals))}
+          entries={tandes[obert].filter((s) => !correuDolent(s) && Object.keys(evals[evKey(s.id)]?.scores || {}).length && !evals[evKey(s.id)]?.copiat).map((s) => diplomaEntry(s, evals))}
           level="" group={{}} titol={`Tanda ${obert + 1} (${tandes[obert].length} alumnes de diversos grups)`}
           onSent={actions.markSent} onClose={() => setObert(null)} />
       )}
