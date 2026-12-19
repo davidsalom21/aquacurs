@@ -3467,6 +3467,7 @@ function TandesDiplomes({ students, evals, setEvals }) {
     // A l'última tanda hi passen: els alumnes amb el correu dolent, i els que s'han quedat sense
     // enviar d'una tanda ja enviada (p. ex. perquè el correu va rebotar i ara està corregit).
     const passats = [];
+    let aUltima = 0;
     if (out.length > 1) {
       for (let i = 0; i < out.length - 1; i++) {
         const t = out[i];
@@ -3478,9 +3479,20 @@ function TandesDiplomes({ students, evals, setEvals }) {
           return !passa;
         });
       }
-      out[out.length - 1] = [...out[out.length - 1], ...passats];
+      // Els que ja tenen el correu bé omplin els buits de la primera tanda encara no enviada
+      // (fins a MIDA_TANDA); la resta, i els del correu dolent, van a l'última.
+      const seg = out.findIndex((t, i) => i < out.length - 1 && !t.some((s) => evals[evKey(s.id)]?.sentAt));
+      let resta = passats;
+      if (seg >= 0) {
+        const lloc = Math.max(0, MIDA_TANDA - out[seg].length);
+        const bons = passats.filter((s) => !correuDolent(s)).slice(0, lloc);
+        out[seg] = [...out[seg], ...bons];
+        resta = passats.filter((s) => !bons.includes(s));
+      }
+      out[out.length - 1] = [...out[out.length - 1], ...resta];
+      aUltima = resta.length;
     }
-    return { tandes: out, passats: passats.length };
+    return { tandes: out, passats: aUltima };
   }, [students, evals]);
   return (
     <div>
