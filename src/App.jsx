@@ -17,7 +17,7 @@ import {
 import {
   waitForPaint, diplomaElementToPdfBase64, sendDiplomaEmail, EMAIL_RE
 } from "./diplomaPdf.js";
-import { supabase, supabaseConfigured, fetchAll, fetchMyProfile, createSync, signOut, getAccessToken, evalKey, SEASON, countNoLlegits, TRIMESTRE, PREV_EVALS, setTrimestreActiu, cercaHistoric, fetchHistoric, tancarTemporada, fetchCorreusAvui,
+import { supabase, supabaseConfigured, fetchAll, fetchMyProfile, createSync, signOut, getAccessToken, evalKey, SEASON, countNoLlegits, TRIMESTRE, PREV_EVALS, setTrimestreActiu, cercaHistoric, fetchHistoric, tancarTemporada, fetchCorreusAvui, publicarNivells, fetchConfig,
   saveExtra, deleteExtra, fetchEspera, addEspera, deleteEspera,
   fetchLlistaGrup, fetchSessions, fetchAssistencia, validarAssistencia } from "./db.js";
 import { hasSession, comesOn, isoOf, todayIso, FESTA_CLOENDA, estatInstalacio, sessioDelDia } from "./calendari.js";
@@ -990,7 +990,7 @@ function AppConnected() {
         {activeTab === "alum" && <AlumnesGrups students={students} setStudents={setStudents} me={me} bump={() => setGroupsVer((v) => v + 1)} onGroupSaved={onGroupSaved} flush={() => syncRef.current && syncRef.current.flushNow()} />}
         {activeTab === "segu" && <Seguiment students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
         {activeTab === "aval" && <Avaluacio role={role} me={me} students={students} setStudents={setStudents} evals={evals} setEvals={setEvals} />}
-        {activeTab === "taul" && <Tauler students={students} evals={evals} />}
+        {activeTab === "taul" && <Tauler students={students} evals={evals} me={me} isCoord={isCoordRole(role)} />}
         {activeTab === "ruti" && <Rutines />}
         {activeTab === "dades" && <Dades students={students} setStudents={setStudents} setEvals={setEvals} onGroupSaved={onGroupSaved} />}
         {activeTab === "usu" && <UsersPanel profiles={profiles} me={me} onChanged={reloadAll} />}
@@ -2265,7 +2265,7 @@ function Seguiment({ students, setStudents, evals, setEvals }) {
 }
 
 /* ============================ MÒDUL TAULER ============================ */
-function Tauler({ students, evals }) {
+function Tauler({ students, evals, me, isCoord }) {
   const data = useMemo(() => {
     const perLevel = {}; LEVELS.forEach((l) => (perLevel[l] = { PUJA: 0, MANTÉ: 0, REFORÇ: 0, PENDENT: 0 }));
     const nextByLevel = {}; LEVELS.forEach((l) => (nextByLevel[l] = 0));
@@ -2404,9 +2404,51 @@ function Tauler({ students, evals }) {
               );
             })}
           </div>
+          {isCoord && <EnviarNivells students={students} evals={evals} me={me} />}
         </Panel>
         )}
       </div>
+    </div>
+  );
+}
+
+// Envia a TeseraSport el nivell recomanat de cada alumne avaluat al 3r trimestre,
+// perquè en els dies de renovació la família puga reservar també un grup d'aquest nivell.
+function EnviarNivells({ students, evals, me }) {
+  const [info, setInfo] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  useEffect(() => { fetchConfig(["nivells_publicats"]).then((c) => setInfo(c.nivells_publicats || null)).catch(() => {}); }, []);
+  const llista = useMemo(() => students.filter((s) => !s.extra).map((s) => {
+    const g = groupById(s.grupId); const e = evals[evKey(s.id)];
+    if (!g || !e || e.copiat) return null;
+    const r = computeResult(g.nivell, e.scores || {});
+    if (r.result === "PENDENT" && !e.override) return null;
+    const f = finalRecommendation(g.nivell, e.scores || {}, studentAge(s), e.override || null);
+    return { id: s.id, nivell: g.nivell, rec: f.rec, resultat: f.result };
+  }).filter(Boolean), [students, evals]);
+  const canvien = llista.filter((x) => x.rec !== x.nivell).length;
+  const envia = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const n = await publicarNivells(llista, me && me.nom);
+      setInfo({ at: new Date().toISOString(), per: me && me.nom, n });
+      setMsg(`Enviats ${n} nivells. TeseraSport els tindrà en menys d'una hora.`);
+    } catch (e) { setMsg(e.message); }
+    setBusy(false);
+  };
+  return (
+    <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+      <div style={{ fontSize: ".84rem", color: "var(--deep)", fontWeight: 600 }}>Renovació a TeseraSport</div>
+      <div style={{ fontSize: ".8rem", color: "var(--muted)", margin: "4px 0 10px" }}>
+        Amb els nivells enviats, en els dies de preferència de juny cada família podrà reservar el seu grup o un del nivell recomanat.
+        Ara hi ha {llista.length} alumnes avaluats; {canvien} canvien de nivell.
+        {info && info.at ? ` Últim enviament: ${new Date(info.at).toLocaleString("ca-ES")}${info.per ? ` (${info.per})` : ""}, ${info.n} alumnes.` : " Encara no s'han enviat."}
+      </div>
+      <button className="sn-btn sn-btn-dark" style={{ padding: ".4rem .8rem", fontSize: ".82rem" }} disabled={busy || !llista.length} onClick={envia}>
+        {busy ? "Enviant…" : info && info.at ? "Tornar a enviar els nivells" : "Enviar els nivells a TeseraSport"}
+      </button>
+      {msg && <div style={{ fontSize: ".8rem", marginTop: 8, color: "var(--deep)" }}>{msg}</div>}
     </div>
   );
 }

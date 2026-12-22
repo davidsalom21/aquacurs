@@ -427,6 +427,13 @@ export async function tancarTemporada(resultats, diplomes, esborrar) {
   return data;
 }
 
+/** Envia a TeseraSport els nivells recomanats (substitueix l'enviament anterior) */
+export async function publicarNivells(llista, per) {
+  const { data, error } = await supabase.rpc("publicar_nivells", { p_season: SEASON, p_dades: llista, p_per: per || null });
+  if (error) throw new Error("No s'han pogut enviar els nivells: " + error.message);
+  return data;
+}
+
 /* ---------------- Correus i avisos a les famílies (coordinació) ---------------- */
 export async function fetchCorreusAvui() {
   const { data, error } = await supabase.rpc("correus_avui");

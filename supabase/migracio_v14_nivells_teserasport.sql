@@ -1,0 +1,5 @@
+-- Nivells recomanats per a la renovació de TeseraSport (aplicat a Supabase)
+--   nivells_recomanats(student_id = CODUSU, season, nivell_actual, rec, resultat): només coordinació la llegeix.
+--   publicar_nivells(season, dades, per): coordinació substitueix l'enviament (botó al Tauler, 3r trimestre).
+--   integracio_claus: hash SHA-256 de la clau secreta de TeseraSport (la clau no és al repositori).
+--   nivells_per_teserasport(clau): TeseraSport llig CODUSU, nom, naixement, nivell actual i recomanat. Sense clau, error.
